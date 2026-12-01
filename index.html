@@ -2046,6 +2046,11 @@
       html[data-theme="angel"] .day{margin-bottom:10px}
       html[data-theme="angel"] .slot{padding:7px 9px}
       html[data-theme="angel"] .buyrow{padding:9px 10px}
+
+      .nutri-more>summary{cursor:pointer;font-size:12.5px;font-weight:800;color:var(--green-deep);padding:7px 0 3px;list-style:none}
+      .nutri-more>summary::-webkit-details-marker{display:none}
+      .nutri-more>summary::after{content:" ▾";color:var(--ink2)}
+      .nutri-more[open]>summary::after{content:" ▴"}
 </style>
     <script>
       /* テーマは端末ローカルのみ（localStorage）・同期対象外。描画前に適用してゲートにも反映 */
@@ -2166,30 +2171,6 @@
           </div>
         </div>
         <!-- ① 登録の入口（同期状態は上の同期バーに常時表示） -->
-        <div class="card home-quick">
-          <h2 data-en="STOCK HOME">在庫から決める</h2>
-          <p class="sub">買ったものを登録すると、期限が近い順に「そろそろ使って」へ出てきます。</p>
-          <div class="actions">
-            <button type="button" class="btn primary" id="quickReceipt">🧾 レシートから登録</button>
-            <button type="button" class="btn green" id="quickAdd">＋ 1品追加</button>
-          </div>
-        </div>
-        <!-- ② そろそろ使って（期限食材→献立はここで完結） -->
-        <div class="card">
-          <h2 data-en="USE SOON">そろそろ使って</h2>
-          <p class="sub">賞味期限が近い（2日以内）・切れた食材と、それを使う料理です。</p>
-          <details class="subdetails"><summary>詳しく（目安時刻・入れ方）</summary><p class="sub">「今日の晩に入れる」ボタンで直近の枠にワンタップで入れられます。当日は目安時刻（朝10時・昼15時・晩22時）を過ぎた食事には入れず、過ぎた分は明日が対象になります。先の曜日に入れたいときは「曜日を選ぶ」からどうぞ。</p></details>
-          <div id="stockSuggest"></div>
-          <div class="assignbar" id="stockAssign" role="group" aria-label="献立に入れる" style="margin:10px 0 0">
-            <div style="font-weight:800">「<span id="stockAssignName"></span>」を献立に入れる</div>
-            <div class="row2">
-              <select id="stockAssignDay" aria-label="曜日"></select>
-              <select id="stockAssignMeal" aria-label="食事"><option>朝</option><option>昼</option><option selected>晩</option></select>
-              <button type="button" class="btn primary small" id="stockAssignGo">入れる</button>
-              <button type="button" class="btn ghost small" id="stockAssignCancel">やめる</button>
-            </div>
-          </div>
-        </div>
         <!-- ②.5 ベントー（状態サマリ＋各画面への入口） -->
         <div class="bento" id="bentoGrid">
           <button type="button" class="btile hero" id="mkOpenBtn">
@@ -2214,6 +2195,30 @@
             <span class="bt-dish" id="bentoDinner">未定</span>
             <span class="bt-sub">献立ボードをひらく ›</span>
           </button>
+        </div>
+        <div class="card home-quick">
+          <h2 data-en="STOCK HOME">在庫から決める</h2>
+          <p class="sub">買ったものを登録すると、期限が近い順に「そろそろ使って」へ出てきます。</p>
+          <div class="actions">
+            <button type="button" class="btn primary" id="quickReceipt">🧾 レシートから登録</button>
+            <button type="button" class="btn green" id="quickAdd">＋ 1品追加</button>
+          </div>
+        </div>
+        <!-- ② そろそろ使って（期限食材→献立はここで完結） -->
+        <div class="card">
+          <h2 data-en="USE SOON">そろそろ使って</h2>
+          <p class="sub">賞味期限が近い（2日以内）・切れた食材と、それを使う料理です。</p>
+          <details class="subdetails"><summary>詳しく（目安時刻・入れ方）</summary><p class="sub">「今日の晩に入れる」ボタンで直近の枠にワンタップで入れられます。当日は目安時刻（朝10時・昼15時・晩22時）を過ぎた食事には入れず、過ぎた分は明日が対象になります。先の曜日に入れたいときは「曜日を選ぶ」からどうぞ。</p></details>
+          <div id="stockSuggest"></div>
+          <div class="assignbar" id="stockAssign" role="group" aria-label="献立に入れる" style="margin:10px 0 0">
+            <div style="font-weight:800">「<span id="stockAssignName"></span>」を献立に入れる</div>
+            <div class="row2">
+              <select id="stockAssignDay" aria-label="曜日"></select>
+              <select id="stockAssignMeal" aria-label="食事"><option>朝</option><option>昼</option><option selected>晩</option></select>
+              <button type="button" class="btn primary small" id="stockAssignGo">入れる</button>
+              <button type="button" class="btn ghost small" id="stockAssignCancel">やめる</button>
+            </div>
+          </div>
         </div>
         <!-- ③ 今日・明日の献立 -->
         <div class="card">
@@ -5436,6 +5441,7 @@ function renderNutrition(){
     + (t.totalSlots ? (remain >= 0 ? '・あと <b>' + remain.toLocaleString("ja-JP") + ' kcal</b>' : '・<b>' + (-remain).toLocaleString("ja-JP") + ' kcal</b> オーバー') : '')
     + '</div>'
     + '<div class="nutri-bar" aria-hidden="true"><i class="' + (remain < 0 ? 'over' : '') + '" style="width:' + pct + '%"></i></div>';
+  html += '<details class="nutri-more"><summary>くわしく見る（PFC・食べた分・メンバーの目標）</summary>';
   if(t.pfcKnown){
     html += '<p class="sub" style="margin:2px 0 6px">今日のPFC（1人分・判明分） P ' + fmtG(t.p) + 'g ／ F ' + fmtG(t.f) + 'g ／ C ' + fmtG(t.c) + 'g　―　平均目標 P ' + avg.pfc.p + 'g ／ F ' + avg.pfc.f + 'g ／ C ' + avg.pfc.c + 'g</p>';
   }
@@ -5485,6 +5491,7 @@ function renderNutrition(){
     html += '<div class="nutri-member"><span><span class="nm">' + esc(x.name) + '</span>' + (dt ? '<br><span class="dt">' + esc(dt) + '</span>' : '') + '</span>'
       + '<span class="tk">目標 ' + x.targetKcal.toLocaleString("ja-JP") + ' kcal</span></div>';
   });
+  html += '</details>';
   box.innerHTML = html;
 }
 function pfPubNoteText(){
