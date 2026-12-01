@@ -3711,7 +3711,7 @@ function saveStockForm(){
   }
   resetStockForm(); changed();
 }
-/* ---- 在庫から決める：期限が近い食材を使う料理を最優先に、直近（今日・明日）の空き枠だけを埋める。
+/* ---- 在庫から決める：在庫だけで作れる料理（材料が全部そろう）だけで、直近（今日・明日）の空き枠だけを埋める。
    週一括で先に決め切るのではなく、その都度・直近分だけを決める粒度にする。
    当日は目安時刻（朝10時・昼15時・晩22時）を過ぎた食事は対象外。明日は全て対象 ---- */
 function fillBoardFromStock(){
@@ -3720,9 +3720,9 @@ function fillBoardFromStock(){
   var todayDow = (fillNow.getDay() + 6) % 7;
   var used = {};
   DAYS.forEach(function(day, di){ MEALS.forEach(function(meal){ slotDishIds(getSlot(slotKey(di, meal))).forEach(function(id){ used[id] = true; }); }); });
-  var filledPos = 0, usedIng = {};
+  var filledPos = 0, usedIng = {}, stockOnlySkips = 0;
   function poolFor(meal, pos){
-    var base = allDishes().filter(function(d){ return roleOf(d) === pos && (!frozenOnly || d.frozen) && !used[d.id]; });
+    var base = allDishes().filter(function(d){ return roleOf(d) === pos && (!frozenOnly || d.frozen) && !used[d.id] && dishStockInfo(d).makeable; });
     var p1 = base.filter(function(d){ return (d.meals || ["晩"]).indexOf(meal) >= 0 && hasAllTags(d, selectedTags); });
     if(p1.length) return p1;
     var p2 = base.filter(function(d){ return (d.meals || ["晩"]).indexOf(meal) >= 0; });
@@ -3753,11 +3753,11 @@ function fillBoardFromStock(){
       var before = filledPos;
       if(!o.complete && !o.main){
         var ch = chooseStock(poolFor(meal, "main"), o, meal, "main");
-        if(ch){ o.main = ch.id; used[ch.id] = true; filledPos++; dirty = true; }
+        if(ch){ o.main = ch.id; used[ch.id] = true; filledPos++; dirty = true; } else stockOnlySkips++;
       }
       if(!o.complete && o.main){
-        if(!o.side){ var cs = chooseStock(poolFor(meal, "side"), o, meal, "side"); if(cs){ o.side = cs.id; used[cs.id] = true; filledPos++; dirty = true; } }
-        if(!o.soup){ var cp = chooseStock(poolFor(meal, "soup"), o, meal, "soup"); if(cp){ o.soup = cp.id; used[cp.id] = true; filledPos++; dirty = true; } }
+        if(!o.side){ var cs = chooseStock(poolFor(meal, "side"), o, meal, "side"); if(cs){ o.side = cs.id; used[cs.id] = true; filledPos++; dirty = true; } else stockOnlySkips++; }
+        if(!o.soup){ var cp = chooseStock(poolFor(meal, "soup"), o, meal, "soup"); if(cp){ o.soup = cp.id; used[cp.id] = true; filledPos++; dirty = true; } else stockOnlySkips++; }
       }
       if(dirty) S.slots[key] = o;
       if(off === 0) filledToday += (filledPos - before); else filledTomorrow += (filledPos - before);
@@ -3768,8 +3768,9 @@ function fillBoardFromStock(){
   var scopeLabel = (filledToday && filledTomorrow) ? "今日・明日" : (filledTomorrow ? "明日" : (filledToday ? "今日" : "今日・明日"));
   var pastNote = skippedPastMeals.length ? "今日の" + skippedPastMeals.join("・") + "は時間を過ぎたので入れていません。" : "";
   var noteEl = $("fillNote");
-  if(noteEl){ noteEl.textContent = filledPos ? ("※ 在庫から決めました（" + scopeLabel + "の空き枠だけ）：賞味期限が近い食材を使う料理を優先しています。" + pastNote + "先の日は在庫を見ながらその都度決めてね。在庫でまかなえる材料は買い物リストに出ません。") : ""; noteEl.style.display = filledPos ? "" : "none"; }
-  toast(filledPos ? (filledPos + "品を" + scopeLabel + "に在庫優先で入れたよ" + (pastNote ? "（" + pastNote + "）" : "")) : (skippedPastMeals.length === MEALS.length ? "明日に空いてる枠がないよ（今日は時間を過ぎたため対象外）" : "今日・明日に空いてる対象枠がないよ"));
+  var skipNote = stockOnlySkips ? (stockOnlySkips + "か所は在庫だけで作れる料理がなかったので空けてあります。") : "";
+  if(noteEl){ noteEl.textContent = filledPos ? ("※ 在庫から決めました（" + scopeLabel + "の空き枠だけ）：在庫だけで作れる料理だけで決めています。" + skipNote + pastNote + "先の日は在庫を見ながらその都度決めてね。") : ""; noteEl.style.display = filledPos ? "" : "none"; }
+  toast(filledPos ? (filledPos + "品を" + scopeLabel + "に在庫だけで作れる料理で入れたよ" + (pastNote ? "（" + pastNote + "）" : "")) : (stockOnlySkips ? "在庫だけで作れる料理で埋められる空き枠がなかったよ" : (skippedPastMeals.length === MEALS.length ? "明日に空いてる枠がないよ（今日は時間を過ぎたため対象外）" : "今日・明日に空いてる対象枠がないよ")));
 }
 
 /* ================= 描画：買い物リスト ================= */
