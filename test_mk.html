@@ -1,0 +1,54 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{font-family:sans-serif;background:#eaf6ff;margin:0;padding:10px}
+      .angel-mk{background:linear-gradient(160deg,#ffffff 0%,#eef7ff 55%,#e3f1ff 100%);border:1px solid #cfe8ff;color:#33506e}
+      .angel-mk h2{color:#2f5d8a}
+      .angel-mk .sub{color:#5b7b99}
+      .angel-mk button{position:relative;overflow:hidden}
+      .mk-hero{text-align:center;padding:12px 10px 8px;margin:8px 0 2px}
+      .mk-halo{width:74px;height:20px;margin:0 auto 4px;border:4px solid #ecc964;border-radius:50%;box-shadow:0 0 14px rgba(236,201,100,.65),inset 0 0 8px rgba(236,201,100,.5)}
+      .mk-count{font-size:44px;font-weight:900;line-height:1;color:#2f5d8a}
+      .mk-count .mk-unit{font-size:20px;font-weight:800;margin-left:2px}
+      .mk-hero-label{font-size:13px;font-weight:700;color:#7a9cbd;margin-top:3px}
+      .mk-stockchips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+      .mk-stockchip{font-size:11.5px;font-weight:700;background:#fff;border:1px solid #bfe0ff;color:#2f5d8a;border-radius:999px;padding:2px 9px}
+      .mk-stockchip b{color:#2e9e5b}
+      .mk-modes{display:flex;gap:8px;margin:12px 0 8px}
+      .mk-mode{flex:1;padding:10px;border-radius:999px;border:2px solid #bfe0ff;background:#fff;color:#2f5d8a;font-weight:800;font-size:14px;cursor:pointer;transition:transform .2s ease-out,background .2s}
+      .mk-mode.on{background:linear-gradient(180deg,#bfe3ff,#8ec9ff);border-color:#ecc964;color:#1d4468}
+      .mk-filters{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 12px}
+      .mk-fchip{padding:7px 13px;border-radius:999px;border:1.5px solid #bfe0ff;background:#fff;color:#33506e;font-weight:700;font-size:13px;cursor:pointer;transition:transform .2s ease-out,background .2s}
+      .mk-fchip.on{background:#dff1ff;border-color:#2e9e5b;color:#1d6b41;box-shadow:0 0 0 2px rgba(46,158,91,.15)}
+      .mk-mode:active,.mk-fchip:active,.mk-quick:active{transform:scale(.96)}
+      .mk-dish{background:#fff;border:1px solid #dcefff;border-radius:20px;padding:12px 13px;margin:0 0 10px;box-shadow:0 4px 14px rgba(90,150,210,.12);position:relative;overflow:hidden}
+      .mk-dish .mk-name{font-weight:800;font-size:15.5px;color:#23486b;padding-right:36px}
+      .mk-meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+      .mk-tag{font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;background:#eef7ff;color:#2f5d8a;border:1px solid #cfe8ff}
+      .mk-tag.ok{background:#e5f7ec;color:#1d6b41;border-color:#bfe8cd}
+      .mk-tag.miss{background:#fff4d6;color:#8a6d1d;border-color:#f0dfa0}
+      .mk-tag.gold{background:#fdf3d7;color:#8a6d1d;border-color:#ecc964}
+      .mk-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px;align-items:center}
+      .mk-quick{border:1.5px solid #8ec9ff;background:#eaf5ff;color:#1d4468;font-weight:800;font-size:12.5px;border-radius:999px;padding:7px 12px;cursor:pointer;transition:transform .2s ease-out}
+      .mk-pick{border:none;background:none;color:#2f5d8a;font-weight:700;font-size:12.5px;cursor:pointer;text-decoration:underline}
+      .mk-done-badge{position:absolute;top:10px;right:12px;width:30px;height:30px;border-radius:50%;background:#2e9e5b;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:900;animation:mkpop .45s ease-out}
+      .mk-skel{border-radius:20px;height:86px;margin:0 0 10px;background:linear-gradient(100deg,#e8f3fd 40%,#f7fbff 50%,#e8f3fd 60%);background-size:200% 100%;animation:mkshimmer 1.2s infinite}
+      .mk-ripple{position:absolute;border-radius:50%;background:rgba(142,201,255,.45);transform:scale(0);animation:mkrip .5s ease-out forwards;pointer-events:none}
+      .mk-backrow{margin:2px 0 8px}
+      .mk-back{border:1.5px solid #bfe0ff;background:#fff;color:#2f5d8a;font-weight:800;font-size:13.5px;border-radius:999px;padding:8px 16px;cursor:pointer;transition:transform .2s ease-out}
+      .mk-back:active{transform:scale(.96)}
+      .mk-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;width:100%;text-align:left;padding:2px 0;cursor:pointer;color:inherit}
+      .mk-row .mk-name{font-weight:800;font-size:14.5px;color:#23486b;min-width:0;padding-right:0;line-height:1.35}
+      .mk-row .mk-meta{display:flex;flex-wrap:wrap;gap:4px;margin:0}
+      .mk-caret{flex:none;color:#7a9cbd;font-size:13px;font-weight:900}
+      #view-makeable .mk-dish{padding:9px 11px;margin-bottom:7px;border-radius:16px}
+      #view-makeable .mk-actions{margin-top:8px}
+      .mk-bread{display:inline-block;width:40px;height:30px;vertical-align:-7px;margin-left:8px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 48'%3E%3Cpath d='M8 30c-4-10 6-20 24-20s28 10 24 20c-1 4-4 6-8 6H16c-4 0-7-2-8-6z' fill='%23f5c86e'/%3E%3Cpath d='M22 16l4 6M32 14l4 6M42 16l4 6' stroke='%23d99a2b' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:40px 30px}
+</style></head><body>
+<div class="mk-dish"><div class="mk-row" role="button" tabindex="0" data-mkexpand="x" aria-expanded="false"><span class="mk-name">もやしと卵のポン酢あんかけ</span><span class="mk-meta"><span class="mk-tag">主菜</span><span class="mk-tag ok">✓ そろってる</span><span class="mk-tag">⏱ 15分</span><span class="mk-tag">149kcal（概算）</span></span><span class="mk-caret">▾</span></div></div>
+<div class="mk-dish"><div class="mk-row" role="button" tabindex="0" data-mkexpand="y" aria-expanded="false"><span class="mk-name">レンジで、野菜たっぷり巣ごもり卵</span><span class="mk-meta"><span class="mk-tag">主菜</span><span class="mk-tag ok">✓ そろってる</span><span class="mk-tag">⏱ 5分</span><span class="mk-tag">178kcal（概算）</span></span><span class="mk-caret">▾</span></div></div>
+<script>
+window.addEventListener('load', function(){
+  var n = document.querySelector('.mk-name'), r = document.querySelector('.mk-row'), d = document.querySelector('.mk-dish');
+  document.title = 'NAME_W=' + Math.round(n.getBoundingClientRect().width) + ' ROW_W=' + Math.round(r.getBoundingClientRect().width) + ' DISH_H=' + Math.round(d.getBoundingClientRect().height);
+});
+</script></body></html>
