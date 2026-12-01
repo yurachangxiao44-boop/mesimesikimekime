@@ -1914,7 +1914,44 @@
       html[data-theme="bokuhime"] .gate .deco{color:#2f9fd8}
       html[data-theme="bokuhime"] .gate h1{font-family:Georgia,"Hiragino Mincho ProN",serif;color:#1f7fb5}
       html[data-theme="bokuhime"] .gate h1::after{content:"BOKUHIME ⚜ SAKURA LILY";color:#d6337f}
-    </style>
+    
+      /* ===== 在庫だけで作れる（天使デザイン） ===== */
+      .angel-mk{background:linear-gradient(160deg,#ffffff 0%,#eef7ff 55%,#e3f1ff 100%);border:1px solid #cfe8ff;color:#33506e}
+      .angel-mk h2{color:#2f5d8a}
+      .angel-mk .sub{color:#5b7b99}
+      .angel-mk button{position:relative;overflow:hidden}
+      .mk-hero{text-align:center;padding:12px 10px 8px;margin:8px 0 2px}
+      .mk-halo{width:74px;height:20px;margin:0 auto 4px;border:4px solid #ecc964;border-radius:50%;box-shadow:0 0 14px rgba(236,201,100,.65),inset 0 0 8px rgba(236,201,100,.5)}
+      .mk-count{font-size:44px;font-weight:900;line-height:1;color:#2f5d8a}
+      .mk-count .mk-unit{font-size:20px;font-weight:800;margin-left:2px}
+      .mk-hero-label{font-size:13px;font-weight:700;color:#7a9cbd;margin-top:3px}
+      .mk-stockchips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+      .mk-stockchip{font-size:11.5px;font-weight:700;background:#fff;border:1px solid #bfe0ff;color:#2f5d8a;border-radius:999px;padding:2px 9px}
+      .mk-stockchip b{color:#2e9e5b}
+      .mk-modes{display:flex;gap:8px;margin:12px 0 8px}
+      .mk-mode{flex:1;padding:10px;border-radius:999px;border:2px solid #bfe0ff;background:#fff;color:#2f5d8a;font-weight:800;font-size:14px;cursor:pointer;transition:transform .2s ease-out,background .2s}
+      .mk-mode.on{background:linear-gradient(180deg,#bfe3ff,#8ec9ff);border-color:#ecc964;color:#1d4468}
+      .mk-filters{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 12px}
+      .mk-fchip{padding:7px 13px;border-radius:999px;border:1.5px solid #bfe0ff;background:#fff;color:#33506e;font-weight:700;font-size:13px;cursor:pointer;transition:transform .2s ease-out,background .2s}
+      .mk-fchip.on{background:#dff1ff;border-color:#2e9e5b;color:#1d6b41;box-shadow:0 0 0 2px rgba(46,158,91,.15)}
+      .mk-mode:active,.mk-fchip:active,.mk-quick:active{transform:scale(.96)}
+      .mk-dish{background:#fff;border:1px solid #dcefff;border-radius:20px;padding:12px 13px;margin:0 0 10px;box-shadow:0 4px 14px rgba(90,150,210,.12);position:relative;overflow:hidden}
+      .mk-dish .mk-name{font-weight:800;font-size:15.5px;color:#23486b;padding-right:36px}
+      .mk-meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+      .mk-tag{font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;background:#eef7ff;color:#2f5d8a;border:1px solid #cfe8ff}
+      .mk-tag.ok{background:#e5f7ec;color:#1d6b41;border-color:#bfe8cd}
+      .mk-tag.miss{background:#fff4d6;color:#8a6d1d;border-color:#f0dfa0}
+      .mk-tag.gold{background:#fdf3d7;color:#8a6d1d;border-color:#ecc964}
+      .mk-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px;align-items:center}
+      .mk-quick{border:1.5px solid #8ec9ff;background:#eaf5ff;color:#1d4468;font-weight:800;font-size:12.5px;border-radius:999px;padding:7px 12px;cursor:pointer;transition:transform .2s ease-out}
+      .mk-pick{border:none;background:none;color:#2f5d8a;font-weight:700;font-size:12.5px;cursor:pointer;text-decoration:underline}
+      .mk-done-badge{position:absolute;top:10px;right:12px;width:30px;height:30px;border-radius:50%;background:#2e9e5b;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:900;animation:mkpop .45s ease-out}
+      @keyframes mkpop{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.25)}100%{transform:scale(1);opacity:1}}
+      .mk-skel{border-radius:20px;height:86px;margin:0 0 10px;background:linear-gradient(100deg,#e8f3fd 40%,#f7fbff 50%,#e8f3fd 60%);background-size:200% 100%;animation:mkshimmer 1.2s infinite}
+      @keyframes mkshimmer{0%{background-position:120% 0}100%{background-position:-80% 0}}
+      .mk-ripple{position:absolute;border-radius:50%;background:rgba(142,201,255,.45);transform:scale(0);animation:mkrip .5s ease-out forwards;pointer-events:none}
+      @keyframes mkrip{to{transform:scale(3);opacity:0}}
+</style>
     <script>
       /* テーマは端末ローカルのみ（localStorage）・同期対象外。描画前に適用してゲートにも反映 */
       (function(){ try{ var t = localStorage.getItem("mmk_theme"); if(["buruaka","pan","yami","tenshi","poke","sbr","gold","suguri","dande","usu","giorno","smash","metaphor","persona3","megaten","dq11","ado","kouichi","bokuhime"].indexOf(t)>=0) document.documentElement.setAttribute("data-theme", t); }catch(e){} })();
@@ -2057,6 +2094,28 @@
               <button type="button" class="btn ghost small" id="stockAssignCancel">やめる</button>
             </div>
           </div>
+        </div>
+        <!-- ②.5 在庫だけで作れる（材料が全部そろう料理だけを出す） -->
+        <div class="card angel-mk" id="mkCard">
+          <h2 data-en="COOK FROM STOCK">👼 在庫だけで作れる</h2>
+          <p class="sub">材料が全部そろっている料理だけを出します。足りないのが1品だけの料理は「あと1品」で見られます（調味料は常備として数えません）。</p>
+          <div class="mk-hero">
+            <div class="mk-halo"></div>
+            <div class="mk-count"><span id="mkCount">0</span><span class="mk-unit">品</span></div>
+            <div class="mk-hero-label" id="mkHeroLabel">今ある材料で作れるよ</div>
+          </div>
+          <div class="mk-stockchips" id="mkStockChips"></div>
+          <div class="mk-modes">
+            <button type="button" class="mk-mode on" id="mkModeOnly">在庫だけ</button>
+            <button type="button" class="mk-mode" id="mkModeOne">あと1品</button>
+          </div>
+          <div class="mk-filters" id="mkFilters">
+            <button type="button" class="mk-fchip" data-mkf="quick">⏱ 時短（20分以内）</button>
+            <button type="button" class="mk-fchip" data-mkf="lowcal">🌿 低カロリー</button>
+            <button type="button" class="mk-fchip" data-mkf="budget">💰 節約</button>
+            <button type="button" class="mk-fchip" data-mkf="soon">⏰ 期限近めに使う</button>
+          </div>
+          <div id="mkList"></div>
         </div>
         <!-- ③ 今日・明日の献立 -->
         <div class="card">
@@ -4227,6 +4286,188 @@ function restoreStockItems(items){
   (S.stock || []).forEach(function(it){ have[it.id] = true; });
   S.stock = (S.stock || []).concat(items.filter(function(it){ return it && it.id && !have[it.id]; }));
 }
+/* ================= 在庫だけで作れる =================
+   材料が全部そろう料理と、不足1品だけの料理を抽出して見せる画面（在庫ホーム内のカード）。
+   照合規則は既存の namesMatch / normIngName と同じ。在庫側の正規化は1回だけ行い、
+   在庫の署名（在庫＋カスタム料理＋カタログ件数）が変わったときだけ全品再計算する。 */
+var mkMode = "only";
+var mkFilters = { quick: false, lowcal: false, budget: false, soon: false };
+var mkCache = { sig: "", only: [], one: [] };
+var mkShownCount = 0;
+var mkJustAdded = { id: "", ts: 0 };
+var mkPending = false;
+
+function mkStockSig(){
+  return (S.stock || []).map(function(it){ return it.id + ":" + it.name; }).join("|")
+    + "#" + (S.customDishes || []).length + "#" + (typeof CATALOG !== "undefined" ? CATALOG.length : 0);
+}
+function mkCompute(){
+  var stockN = (S.stock || []).map(function(it){ return { it: it, norm: normIngName(it.name) }; });
+  function findStock(ingName){
+    var x = normIngName(ingName);
+    if(!x) return null;
+    for(var i = 0; i < stockN.length; i++){
+      var y = stockN[i].norm;
+      if(!y) continue;
+      if(x === y) return stockN[i].it;
+      if(typeof PRICE_ALIAS !== "undefined" && PRICE_ALIAS && (PRICE_ALIAS[x] === y || PRICE_ALIAS[y] === x)) return stockN[i].it;
+      if(x.length >= 2 && y.length >= 2 && (x.indexOf(y) >= 0 || y.indexOf(x) >= 0)) return stockN[i].it;
+    }
+    return null;
+  }
+  var only = [], one = [];
+  allDishes().forEach(function(d){
+    if(roleOf(d) === "snack") return;
+    var ings = (d.ingredients || []).filter(function(ing){ return ing.category !== "調味料・その他"; });
+    if(!ings.length) return;
+    var missing = [], matchedN = 0, urgency = 0, soon = false, seen = {};
+    ings.forEach(function(ing){
+      var it = findStock(ing.name);
+      if(it){
+        matchedN++;
+        if(!seen[it.id]){
+          seen[it.id] = true;
+          var dl = daysLeftEff(it);
+          urgency += (dl === null ? 1 : (dl < 0 ? 6 : (dl <= 2 ? 5 : (dl <= 5 ? 3 : 1))));
+          if(dl !== null && dl <= 2) soon = true;
+        }
+      } else missing.push(ing.name);
+    });
+    if(!matchedN) return;
+    var rec = { d: d, missing: missing, soon: soon, score: urgency * 10 - missing.length * 4 + matchedN };
+    if(missing.length === 0) only.push(rec);
+    else if(missing.length === 1) one.push(rec);
+  });
+  var byScore = function(a, b){ return b.score - a.score || (a.d.minutes || 999) - (b.d.minutes || 999); };
+  only.sort(byScore); one.sort(byScore);
+  mkCache = { sig: mkStockSig(), only: only, one: one };
+}
+function mkPassFilters(rec){
+  var d = rec.d;
+  if(mkFilters.quick && !(d.minutes && d.minutes <= 20)) return false;
+  if(mkFilters.lowcal && (d.moods || []).indexOf("カロリー控えめ") < 0) return false;
+  if(mkFilters.budget && (d.moods || []).indexOf("節約") < 0) return false;
+  if(mkFilters.soon && !rec.soon) return false;
+  return true;
+}
+function mkCountUp(target){
+  var el = $("mkCount"); if(!el) return;
+  var from = mkShownCount;
+  mkShownCount = target;
+  if(from === target){ el.textContent = target; return; }
+  var start = null;
+  function step(ts){
+    if(!start) start = ts;
+    var p = Math.min(1, (ts - start) / 550);
+    el.textContent = Math.round(from + (target - from) * (1 - Math.pow(1 - p, 3)));
+    if(p < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+function renderMakeable(){
+  var list = $("mkList"); if(!list) return;
+  var chips = $("mkStockChips");
+  if(chips){
+    chips.innerHTML = (S.stock || []).length
+      ? (S.stock || []).map(function(it){ return '<span class="mk-stockchip"><b>✓</b> ' + esc(it.name) + '</span>'; }).join("")
+      : '<span class="sub">在庫はまだ空っぽです</span>';
+  }
+  var mo = $("mkModeOnly"), m1 = $("mkModeOne");
+  if(mo) mo.classList.toggle("on", mkMode === "only");
+  if(m1) m1.classList.toggle("on", mkMode === "one");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-mkf]"), function(b){
+    b.classList.toggle("on", !!mkFilters[b.getAttribute("data-mkf")]);
+  });
+  if(mkCache.sig !== mkStockSig()){
+    if(!mkPending){
+      mkPending = true;
+      list.innerHTML = '<div class="mk-skel"></div><div class="mk-skel"></div><div class="mk-skel"></div>';
+      setTimeout(function(){ mkPending = false; mkCompute(); renderMakeable(); }, 40);
+    }
+    return;
+  }
+  var src = mkMode === "only" ? mkCache.only : mkCache.one;
+  var rows = src.filter(mkPassFilters);
+  mkCountUp(rows.length);
+  var label = $("mkHeroLabel");
+  if(label) label.textContent = mkMode === "only" ? "今ある材料で作れるよ" : "あと1品買えば作れるよ";
+  if(!(S.stock || []).length){
+    list.innerHTML = '<p class="empty-note">在庫がまだないよ。レシート取り込みや追加で入れてね。</p>';
+    return;
+  }
+  if(!rows.length){
+    list.innerHTML = '<p class="empty-note">' + (mkMode === "only" ? "いまの在庫で全部そろう料理は見つからなかった…「あと1品」も見てみてね。" : "あと1品で作れる料理は見つからなかった。") + '</p>';
+    return;
+  }
+  var MAX = 40;
+  var html = rows.slice(0, MAX).map(function(rec){
+    var d = rec.d;
+    var tags = '<span class="mk-tag">' + esc(POS_LABEL[roleOf(d)] || "主菜") + '</span>';
+    if(mkMode === "only") tags += '<span class="mk-tag ok">✓ 材料そろってる</span>';
+    else tags += '<span class="mk-tag miss">あと1品：' + esc(rec.missing[0]) + '</span>';
+    if(rec.soon) tags += '<span class="mk-tag gold">⏰ 期限近め使用</span>';
+    if(d.minutes) tags += '<span class="mk-tag">⏱ ' + d.minutes + '分</span>';
+    if(d.kcal) tags += '<span class="mk-tag">' + d.kcal + 'kcal' + (d.kcalEst ? '（概算）' : '') + '</span>';
+    var qs = quickSlotsFor(d);
+    var btns = qs.length ? qs.map(function(q){ return '<button type="button" class="mk-quick" data-mkquick="' + esc(d.id) + '|' + q.di + '|' + q.meal + '">' + esc(q.label) + '</button>'; }).join("")
+      : '<span style="font-size:12px;color:#5b7b99">今日・明日に空いてる対象枠がありません</span>';
+    var done = (mkJustAdded.id === d.id && Date.now() - mkJustAdded.ts < 4000) ? '<span class="mk-done-badge">✓</span>' : '';
+    return '<div class="mk-dish">' + done + '<div class="mk-name">' + esc(d.name) + '</div><div class="mk-meta">' + tags + '</div>'
+      + '<div class="mk-actions">' + btns + '<button type="button" class="mk-pick" data-mkassign="' + esc(d.id) + '">曜日を選ぶ</button></div></div>';
+  }).join("");
+  if(rows.length > MAX) html += '<p class="sub">ほか ' + (rows.length - MAX) + '品あります（条件を絞ると見つけやすいよ）</p>';
+  list.innerHTML = html;
+}
+/* クリックは委譲で受ける（再描画でボタンが差し替わっても効くように） */
+document.addEventListener("click", function(ev){
+  var t = ev.target;
+  if(!t || !t.closest) return;
+  var modeBtn = t.closest("#mkModeOnly, #mkModeOne");
+  if(modeBtn){ mkMode = modeBtn.id === "mkModeOne" ? "one" : "only"; renderMakeable(); return; }
+  var fchip = t.closest("[data-mkf]");
+  if(fchip){ var k = fchip.getAttribute("data-mkf"); mkFilters[k] = !mkFilters[k]; renderMakeable(); return; }
+  var qb = t.closest("[data-mkquick]");
+  if(qb){
+    var p = qb.getAttribute("data-mkquick").split("|");
+    var d = dishById[p[0]]; if(!d) return;
+    var di = parseInt(p[1], 10), meal = p[2];
+    var todayDow = (new Date().getDay() + 6) % 7;
+    if(di === todayDow && isMealTimePast(meal)){ toast("今日の" + meal + "は時間を過ぎたので入れなかったよ"); return; }
+    var when = di === todayDow ? "今日" : (di === (todayDow + 1) % 7 ? "明日" : DAYS[di] + "曜日");
+    setSlotPos(slotKey(di, meal), roleOf(d), d.id);
+    mkJustAdded = { id: d.id, ts: Date.now() };
+    changed(); toast("「" + d.name + "」を" + when + "の" + meal + "に入れたよ ✓");
+    return;
+  }
+  var ab = t.closest("[data-mkassign]");
+  if(ab){
+    var dd = dishById[ab.getAttribute("data-mkassign")]; if(!dd) return;
+    assignDishId = dd.id;
+    var nm = $("stockAssignName"); if(nm) nm.textContent = dd.name;
+    var daySel = $("stockAssignDay");
+    if(daySel && !daySel.options.length){
+      DAYS.forEach(function(day, di2){ var op = document.createElement("option"); op.value = di2; op.textContent = day + "曜日"; daySel.appendChild(op); });
+      daySel.value = (new Date().getDay() + 6) % 7;
+    }
+    var bar = $("stockAssign");
+    if(bar){ bar.classList.add("show"); bar.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  }
+});
+/* リップル（このカード内のボタンだけ） */
+document.addEventListener("pointerdown", function(ev){
+  var b = ev.target && ev.target.closest ? ev.target.closest("#mkCard button") : null;
+  if(!b) return;
+  var r = b.getBoundingClientRect();
+  var s = document.createElement("span");
+  s.className = "mk-ripple";
+  var size = Math.max(r.width, r.height);
+  s.style.width = s.style.height = size + "px";
+  s.style.left = (ev.clientX - r.left - size / 2) + "px";
+  s.style.top = (ev.clientY - r.top - size / 2) + "px";
+  b.appendChild(s);
+  setTimeout(function(){ s.remove(); }, 550);
+});
+
 /* ---- レシート取り込み：1行1品目を緩く解釈する ---- */
 function parseReceiptLine(line){
   var s = String(line || "").trim();
@@ -6058,7 +6299,7 @@ function renderEatenStockStep(matches){
 }
 
 /* ================= 全体描画とイベント ================= */
-function renderAll(){ renderStore(); renderTags(); renderBoard(); renderFlyer(); renderList(); renderStock(); renderNearMeals(); renderNutrition(); renderProfile(); }
+function renderAll(){ renderStore(); renderTags(); renderBoard(); renderFlyer(); renderList(); renderStock(); renderNearMeals(); renderNutrition(); renderProfile();  renderMakeable(); }
 /* 画面切替の共通処理：タブの選択状態と表示セクションを必ず一致させる。
    targetId を渡すと、その要素までスクロールする */
 function switchView(view, targetId){
