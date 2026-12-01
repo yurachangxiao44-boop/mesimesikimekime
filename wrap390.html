@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">
+<title>wrap390</title>
+<style>body{font-family:sans-serif;margin:0;background:#ddd}#out{font-size:28px;font-weight:900;padding:16px;background:#fff}iframe{border:3px solid #333;background:#fff}</style>
+</head><body>
+<div id="out">measuring…</div>
+<iframe id="f" src="test_mk.html" width="390" height="700"></iframe>
+<script>
+document.getElementById('f').addEventListener('load', function(){
+  setTimeout(function(){
+    var t = document.getElementById('f').contentDocument.title;
+    document.getElementById('out').textContent = 'RESULT: ' + t;
+    document.title = t;
+  }, 300);
+});
+</script></body></html>
