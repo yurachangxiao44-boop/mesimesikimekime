@@ -3722,7 +3722,8 @@ function fillBoardFromStock(){
   DAYS.forEach(function(day, di){ MEALS.forEach(function(meal){ slotDishIds(getSlot(slotKey(di, meal))).forEach(function(id){ used[id] = true; }); }); });
   var filledPos = 0, usedIng = {}, stockOnlySkips = 0;
   var mkOnlyIds = {};
-  mkCompute().only.forEach(function(r){ mkOnlyIds[r.d.id] = true; });
+  mkCompute();
+  mkCache.only.forEach(function(r){ mkOnlyIds[r.d.id] = true; });
   function poolFor(meal, pos){
     var base = allDishes().filter(function(d){ return roleOf(d) === pos && (!frozenOnly || d.frozen) && !used[d.id] && mkOnlyIds[d.id]; });
     var p1 = base.filter(function(d){ return (d.meals || ["晩"]).indexOf(meal) >= 0 && hasAllTags(d, selectedTags); });
