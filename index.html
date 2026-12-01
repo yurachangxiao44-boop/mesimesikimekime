@@ -803,6 +803,15 @@
       .nutri-more>summary::-webkit-details-marker{display:none}
       .nutri-more>summary::after{content:" ▾";color:var(--ink2)}
       .nutri-more[open]>summary::after{content:" ▴"}
+
+      /* ===== ベントー：ボタンだと分かる見た目＋気持ちいい反応 ===== */
+      .btile{box-shadow:0 3px 0 var(--line-soft),0 10px 20px rgba(80,160,215,.13);transition:transform .18s ease-out,box-shadow .18s ease-out}
+      .btile:active{transform:scale(.97) translateY(2px);box-shadow:0 1px 0 var(--line-soft),0 4px 10px rgba(80,160,215,.12)}
+      .btile .bt-go{position:absolute;right:11px;bottom:11px;width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#7ecbf2,#2e9fd8);color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:900;box-shadow:0 3px 8px rgba(46,159,216,.4);pointer-events:none}
+      .btile.bread .bt-go{background:linear-gradient(135deg,#f5c86e,#d99a2b);box-shadow:0 3px 8px rgba(217,154,43,.4)}
+      .btile.hero .bt-cta{display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#7ecbf2,#2e9fd8);color:#fff;border-radius:999px;padding:8px 16px;font-weight:900;font-size:13.5px;margin-top:9px;box-shadow:0 4px 12px rgba(46,159,216,.35)}
+      .btile .bt-rip{position:absolute;border-radius:50%;background:rgba(126,203,242,.45);transform:scale(0);pointer-events:none;animation:mkrip .55s ease-out forwards}
+      .btile.bread .bt-rip{background:rgba(245,200,110,.5)}
 </style>
     <script>
       /* テーマは端末ローカルのみ（localStorage）・同期対象外。描画前に適用してゲートにも反映 */
@@ -925,22 +934,26 @@
             <span class="bt-bread" aria-hidden="true"></span>
             <span class="bt-lab">👼 在庫だけで作れる</span>
             <span class="bt-hero-num"><span id="mkEntryCount">…</span><small>品</small></span>
-            <span class="bt-sub">材料が全部そろう料理だけ・時短や低カロリーでも絞れるよ ›</span>
+            <span class="bt-sub">材料が全部そろう料理だけ・時短や低カロリーでも絞れるよ</span>
+            <span class="bt-cta">作れる料理をみる ›</span>
           </button>
           <button type="button" class="btile bread" data-bento="soon">
             <span class="bt-lab">🍞 そろそろ使って</span>
             <span class="bt-num"><span id="bentoSoon">…</span><small>品</small></span>
             <span class="bt-sub">期限が近いものから献立へ</span>
+            <span class="bt-go" aria-hidden="true">›</span>
           </button>
           <button type="button" class="btile" data-bento="stock">
             <span class="bt-lab">🧊 冷蔵 ／ 冷凍</span>
             <span class="bt-num"><span id="bentoFridge">…</span><small> ／ </small><span id="bentoFreezer">…</span><small>品</small></span>
             <span class="bt-sub">在庫一覧をみる</span>
+            <span class="bt-go" aria-hidden="true">›</span>
           </button>
           <button type="button" class="btile wide" data-bento="board">
             <span class="bt-lab">🍽️ 今日の晩ごはん</span>
             <span class="bt-dish" id="bentoDinner">未定</span>
-            <span class="bt-sub">献立ボードをひらく ›</span>
+            <span class="bt-sub">献立ボードをひらく</span>
+            <span class="bt-go" aria-hidden="true">›</span>
           </button>
         </div>
         <!-- 今日の栄養（トップ表示） -->
@@ -3269,7 +3282,7 @@ function renderMakeable(){
     return;
   }
   var src = mkMode === "only" ? mkCache.only : mkCache.one;
-  var ec = $("mkEntryCount"); if(ec) ec.textContent = mkCache.only.length;
+  var ec = $("mkEntryCount"); if(ec) mkEntryCountUp(mkCache.only.length);
   var rows = src.filter(mkPassFilters);
   mkCountUp(rows.length);
   var label = $("mkHeroLabel");
@@ -3375,6 +3388,34 @@ document.addEventListener("click", function(ev){
   if(k === "board"){ switchView("board"); }
   else if(k === "soon"){ var s = $("stockSuggest"); if(s){ var c = s.closest(".card"); if(c) c.scrollIntoView({ behavior: "smooth", block: "start" }); } }
   else if(k === "stock"){ var l = $("stockList"); if(l) l.scrollIntoView({ behavior: "smooth", block: "start" }); }
+});
+
+/* ベントーのヒーロー品数カウントアップ＋タイルのリップル */
+function mkEntryCountUp(to){
+  var el = $("mkEntryCount"); if(!el) return;
+  var from = parseInt(el.getAttribute("data-v") || "0", 10) || 0;
+  el.setAttribute("data-v", String(to));
+  if(from === to){ el.textContent = to; return; }
+  var t0 = null;
+  function step(ts){
+    if(!t0) t0 = ts;
+    var p = Math.min(1, (ts - t0) / 550), e = 1 - Math.pow(1 - p, 3);
+    el.textContent = Math.round(from + (to - from) * e);
+    if(p < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+document.addEventListener("pointerdown", function(ev){
+  var b = ev.target.closest ? ev.target.closest(".btile") : null;
+  if(!b) return;
+  var r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 1.1;
+  var s = document.createElement("span");
+  s.className = "bt-rip";
+  s.style.width = s.style.height = d + "px";
+  s.style.left = (ev.clientX - r.left - d / 2) + "px";
+  s.style.top = (ev.clientY - r.top - d / 2) + "px";
+  b.appendChild(s);
+  setTimeout(function(){ s.remove(); }, 600);
 });
 /* テーマ切替UIは使わない（デザインは angel に統一）ので、設定画面のテーマカードを隠す */
 (function(){ var to = document.querySelector(".themeopts"); if(to){ var c = to.closest(".card"); if(c) c.style.display = "none"; } })();
