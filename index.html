@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" data-theme="buruaka">
+<html lang="ja" data-theme="angel">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -1951,10 +1951,81 @@
       @keyframes mkshimmer{0%{background-position:120% 0}100%{background-position:-80% 0}}
       .mk-ripple{position:absolute;border-radius:50%;background:rgba(142,201,255,.45);transform:scale(0);animation:mkrip .5s ease-out forwards;pointer-events:none}
       @keyframes mkrip{to{transform:scale(3);opacity:0}}
+
+      /* ================= テーマ「angel」（天使・統一デザイン） ================= */
+      html[data-theme="angel"]{
+        --bg:#e6f7ff; --bg2:#ffffff; --surface:#ffffff; --surface2:#e9f8ff; --ink:#2b4a68; --ink2:#5b7b99;
+        --line:#9fd8f7; --line-soft:#d5f0fd;
+        --green:#2e9fd8; --green-soft:#e2f6ff; --green-deep:#1573a8;
+        --cyan:#6fd3f2; --sky:#4db8ec;
+        --tomato:#e7548c; --tomato-soft:#fff0f6;
+        --amber:#b8860b; --amber-soft:#fdf3d7; --blue:#1a6fb5; --blue-soft:#e3f4fd;
+        --market:#2e9e5b; --market-soft:#e5f7ec;
+        --pink:#f27ba7; --lav:#a5c8ee; --halo:#ffd968; --navy:#2b4a68; --navy2:#ffffff;
+        --shadow:0 2px 6px rgba(80,160,215,.13),0 10px 24px rgba(80,160,215,.11);
+        --toast-bg:#2b4a68; color-scheme:light;
+      }
+      html[data-theme="angel"] body{background:
+        radial-gradient(circle, rgba(255,255,255,.95) 1.6px, transparent 2.1px) 0 0/44px 44px,
+        radial-gradient(circle, rgba(255,217,104,.28) 1.4px, transparent 1.9px) 22px 18px/44px 44px,
+        linear-gradient(180deg,#dff5ff 0%,#ffffff 55%,#eaf6ff 100%);
+        padding-bottom:calc(108px + env(safe-area-inset-bottom))}
+      html[data-theme="angel"] body::before{background:linear-gradient(90deg,#ffd968 0 22%,#7ecbf2 22% 78%,#ffd968 78% 100%);height:5px;opacity:.9}
+      html[data-theme="angel"] .card,html[data-theme="angel"] .day{border-radius:22px}
+      html[data-theme="angel"] .card{background-image:radial-gradient(circle at 97% 12px, rgba(255,217,104,.5) 2.6px, transparent 3.2px),radial-gradient(circle at 93% 22px, rgba(111,211,242,.45) 2.2px, transparent 2.8px);
+        padding:13px 12px 11px;margin-bottom:10px}
+      html[data-theme="angel"] .card h2{font-size:16px}
+      html[data-theme="angel"] .card h2::before,html[data-theme="angel"] .modal .head h2::before{content:"";background:none;transform:none;width:12px;height:12px;border:3px solid var(--halo);border-radius:50%;box-shadow:0 0 6px rgba(255,217,104,.8);vertical-align:0}
+      html[data-theme="angel"] .card h2::after,html[data-theme="angel"] .modal .head h2::after{color:var(--sky);margin-left:20px}
+      html[data-theme="angel"] .card .sub{font-size:12px;margin-bottom:7px}
+      html[data-theme="angel"] .btn{clip-path:none;border-radius:999px;box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 4px 10px rgba(80,160,215,.18)}
+      html[data-theme="angel"] .btn.primary{background:linear-gradient(135deg,#7ecbf2,#2e9fd8);color:#fff}
+      html[data-theme="angel"] .btn.green{background:linear-gradient(135deg,#63d68f,#2e9e5b);color:#fff}
+      html[data-theme="angel"] .btn.ghost{border-radius:999px}
+      html[data-theme="angel"] .chip,html[data-theme="angel"] .pantrybtn{border-radius:999px}
+      html[data-theme="angel"] .chip[aria-pressed="true"]{background:linear-gradient(135deg,#7ecbf2,#3d9bd2);border-color:#3d9bd2}
+      html[data-theme="angel"] .tagmini{clip-path:none;border-radius:999px;border:1px solid var(--line)}
+      html[data-theme="angel"] .flyerprice{clip-path:none;border-radius:999px}
+      html[data-theme="angel"] .dayhead .today{clip-path:none;border-radius:999px;background:linear-gradient(135deg,#7ecbf2,#2e9fd8);color:#fff}
+      html[data-theme="angel"] .dayhead .dow::before{content:"✦";background:none;transform:none;color:var(--halo);width:auto;height:auto;font-size:12px;text-shadow:0 0 4px rgba(255,217,104,.7)}
+      html[data-theme="angel"] .cat::before{content:"✦";background:none;transform:none;color:var(--halo);width:auto;height:auto;font-size:11px}
+      html[data-theme="angel"] .detail-sec::before{content:"✦";background:none;transform:none;color:var(--halo);width:auto;height:auto}
+      html[data-theme="angel"] .slot .meal{background:linear-gradient(180deg,var(--surface2),var(--green-soft));color:var(--green-deep)}
+      html[data-theme="angel"] .slot .recipe-hint{clip-path:none;border-radius:999px;background:var(--amber-soft);color:var(--amber)}
+      html[data-theme="angel"] .pill{clip-path:none;border-radius:999px}
+      html[data-theme="angel"] .pill .dot{transform:none;border-radius:50%}
+      html[data-theme="angel"] .tabbar{left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));border-radius:26px;border:1.5px solid var(--line);box-shadow:0 12px 30px rgba(80,160,215,.28);overflow:hidden}
+      html[data-theme="angel"] .tabbtn .bdg{clip-path:none;border-radius:999px;background:var(--halo);color:#7a5b12}
+      html[data-theme="angel"] .tabbtn[aria-selected="true"]::before{clip-path:none;border-radius:999px;background:linear-gradient(90deg,var(--halo),var(--cyan))}
+      html[data-theme="angel"] .roomcode{color:var(--green-deep);background:linear-gradient(160deg,#ffffff,var(--green-soft));border:2px dashed var(--green)}
+      html[data-theme="angel"] .buyrow,html[data-theme="angel"] .pick,html[data-theme="angel"] .ingrow{border-radius:16px}
+      html[data-theme="angel"] .modal .sheet{border-radius:26px 26px 0 0;border-top:2px solid var(--line)}
+      html[data-theme="angel"] .modal .x,html[data-theme="angel"] .slot .clear-x{border-radius:50%}
+      html[data-theme="angel"] .toast{clip-path:none;border-radius:999px;color:#fff}
+      html[data-theme="angel"] .sug-dishrow{margin-top:5px}
+      html[data-theme="angel"] .stockcard{border-radius:16px}
+      html[data-theme="angel"] .seg button{border-radius:14px}
+      /* ===== 在庫だけで作れる：入口・専用画面・コンパクト行 ===== */
+      .angel-entry{padding:8px}
+      .mk-entry-btn{display:block;width:100%;text-align:left;background:linear-gradient(150deg,#ffffff,#e3f3ff);border:1.5px solid #bfe0ff;border-radius:18px;padding:12px 14px;cursor:pointer;color:#2f5d8a;position:relative;overflow:hidden;transition:transform .2s ease-out}
+      .mk-entry-btn:active{transform:scale(.98)}
+      .mk-entry-halo{display:block;width:52px;height:14px;border:3.5px solid #ecc964;border-radius:50%;box-shadow:0 0 10px rgba(236,201,100,.6);margin-bottom:5px}
+      .mk-entry-main{display:block;font-size:16.5px;font-weight:900}
+      .mk-entry-main b{color:#b8860b;font-size:19px}
+      .mk-entry-sub{display:block;font-size:12px;font-weight:700;color:#5b7b99;margin-top:2px}
+      .mk-backrow{margin:2px 0 8px}
+      .mk-back{border:1.5px solid #bfe0ff;background:#fff;color:#2f5d8a;font-weight:800;font-size:13.5px;border-radius:999px;padding:8px 16px;cursor:pointer;transition:transform .2s ease-out}
+      .mk-back:active{transform:scale(.96)}
+      .mk-row{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:none;padding:2px 0;cursor:pointer;color:inherit}
+      .mk-row .mk-name{font-weight:800;font-size:14.5px;color:#23486b;flex:1;min-width:0}
+      .mk-row .mk-meta{display:flex;flex-wrap:wrap;gap:4px;margin:0}
+      .mk-caret{flex:none;color:#7a9cbd;font-size:13px;font-weight:900}
+      #view-makeable .mk-dish{padding:9px 11px;margin-bottom:7px;border-radius:16px}
+      #view-makeable .mk-actions{margin-top:8px}
 </style>
     <script>
       /* テーマは端末ローカルのみ（localStorage）・同期対象外。描画前に適用してゲートにも反映 */
-      (function(){ try{ var t = localStorage.getItem("mmk_theme"); if(["buruaka","pan","yami","tenshi","poke","sbr","gold","suguri","dande","usu","giorno","smash","metaphor","persona3","megaten","dq11","ado","kouichi","bokuhime"].indexOf(t)>=0) document.documentElement.setAttribute("data-theme", t); }catch(e){} })();
+      (function(){ document.documentElement.setAttribute("data-theme", "angel"); })();
     </script>
   </head>
   <body>
@@ -2095,27 +2166,13 @@
             </div>
           </div>
         </div>
-        <!-- ②.5 在庫だけで作れる（材料が全部そろう料理だけを出す） -->
-        <div class="card angel-mk" id="mkCard">
-          <h2 data-en="COOK FROM STOCK">👼 在庫だけで作れる</h2>
-          <p class="sub">材料が全部そろっている料理だけを出します。足りないのが1品だけの料理は「あと1品」で見られます（調味料は常備として数えません）。</p>
-          <div class="mk-hero">
-            <div class="mk-halo"></div>
-            <div class="mk-count"><span id="mkCount">0</span><span class="mk-unit">品</span></div>
-            <div class="mk-hero-label" id="mkHeroLabel">今ある材料で作れるよ</div>
-          </div>
-          <div class="mk-stockchips" id="mkStockChips"></div>
-          <div class="mk-modes">
-            <button type="button" class="mk-mode on" id="mkModeOnly">在庫だけ</button>
-            <button type="button" class="mk-mode" id="mkModeOne">あと1品</button>
-          </div>
-          <div class="mk-filters" id="mkFilters">
-            <button type="button" class="mk-fchip" data-mkf="quick">⏱ 時短（20分以内）</button>
-            <button type="button" class="mk-fchip" data-mkf="lowcal">🌿 低カロリー</button>
-            <button type="button" class="mk-fchip" data-mkf="budget">💰 節約</button>
-            <button type="button" class="mk-fchip" data-mkf="soon">⏰ 期限近めに使う</button>
-          </div>
-          <div id="mkList"></div>
+        <!-- ②.5 在庫だけで作れる（専用画面への入口） -->
+        <div class="card angel-entry">
+          <button type="button" class="mk-entry-btn" id="mkOpenBtn">
+            <span class="mk-entry-halo" aria-hidden="true"></span>
+            <span class="mk-entry-main">👼 在庫だけで作れる <b><span id="mkEntryCount">…</span>品</b></span>
+            <span class="mk-entry-sub">材料が全部そろう料理だけ・時短や低カロリーでも絞れるよ ›</span>
+          </button>
         </div>
         <!-- ③ 今日・明日の献立 -->
         <div class="card">
@@ -2242,6 +2299,32 @@
         <div class="card">
           <h2 data-en="ADD TO HOME">ホーム画面に追加</h2>
           <p class="sub">iPhone：Safariの共有ボタン →「ホーム画面に追加」。Android：Chromeのメニュー →「ホーム画面に追加」。アプリのように開けます。</p>
+        </div>
+      </section>
+
+      <!-- 在庫だけで作れる（専用画面） -->
+      <section class="view" id="view-makeable" aria-label="在庫だけで作れる">
+        <div class="mk-backrow"><button type="button" class="mk-back" id="mkBackBtn">‹ 在庫にもどる</button></div>
+        <div class="card angel-mk" id="mkCard">
+          <h2 data-en="COOK FROM STOCK">👼 在庫だけで作れる</h2>
+          <p class="sub">材料が全部そろっている料理だけを出します。足りないのが1品だけの料理は「あと1品」で見られます（調味料は常備として数えません）。</p>
+          <div class="mk-hero">
+            <div class="mk-halo"></div>
+            <div class="mk-count"><span id="mkCount">0</span><span class="mk-unit">品</span></div>
+            <div class="mk-hero-label" id="mkHeroLabel">今ある材料で作れるよ</div>
+          </div>
+          <div class="mk-stockchips" id="mkStockChips"></div>
+          <div class="mk-modes">
+            <button type="button" class="mk-mode on" id="mkModeOnly">在庫だけ</button>
+            <button type="button" class="mk-mode" id="mkModeOne">あと1品</button>
+          </div>
+          <div class="mk-filters" id="mkFilters">
+            <button type="button" class="mk-fchip" data-mkf="quick">⏱ 時短（20分以内）</button>
+            <button type="button" class="mk-fchip" data-mkf="lowcal">🌿 低カロリー</button>
+            <button type="button" class="mk-fchip" data-mkf="budget">💰 節約</button>
+            <button type="button" class="mk-fchip" data-mkf="soon">⏰ 期限近めに使う</button>
+          </div>
+          <div id="mkList"></div>
         </div>
       </section>
     </main>
@@ -4295,6 +4378,7 @@ var mkFilters = { quick: false, lowcal: false, budget: false, soon: false };
 var mkCache = { sig: "", only: [], one: [] };
 var mkShownCount = 0;
 var mkJustAdded = { id: "", ts: 0 };
+var mkExpandedId = "";
 var mkPending = false;
 
 function mkStockSig(){
@@ -4387,6 +4471,7 @@ function renderMakeable(){
     return;
   }
   var src = mkMode === "only" ? mkCache.only : mkCache.one;
+  var ec = $("mkEntryCount"); if(ec) ec.textContent = mkCache.only.length;
   var rows = src.filter(mkPassFilters);
   mkCountUp(rows.length);
   var label = $("mkHeroLabel");
@@ -4399,21 +4484,28 @@ function renderMakeable(){
     list.innerHTML = '<p class="empty-note">' + (mkMode === "only" ? "いまの在庫で全部そろう料理は見つからなかった…「あと1品」も見てみてね。" : "あと1品で作れる料理は見つからなかった。") + '</p>';
     return;
   }
-  var MAX = 40;
+  var MAX = 60;
   var html = rows.slice(0, MAX).map(function(rec){
     var d = rec.d;
     var tags = '<span class="mk-tag">' + esc(POS_LABEL[roleOf(d)] || "主菜") + '</span>';
-    if(mkMode === "only") tags += '<span class="mk-tag ok">✓ 材料そろってる</span>';
+    if(mkMode === "only") tags += '<span class="mk-tag ok">✓ そろってる</span>';
     else tags += '<span class="mk-tag miss">あと1品：' + esc(rec.missing[0]) + '</span>';
-    if(rec.soon) tags += '<span class="mk-tag gold">⏰ 期限近め使用</span>';
+    if(rec.soon) tags += '<span class="mk-tag gold">⏰ 期限近め</span>';
     if(d.minutes) tags += '<span class="mk-tag">⏱ ' + d.minutes + '分</span>';
     if(d.kcal) tags += '<span class="mk-tag">' + d.kcal + 'kcal' + (d.kcalEst ? '（概算）' : '') + '</span>';
-    var qs = quickSlotsFor(d);
-    var btns = qs.length ? qs.map(function(q){ return '<button type="button" class="mk-quick" data-mkquick="' + esc(d.id) + '|' + q.di + '|' + q.meal + '">' + esc(q.label) + '</button>'; }).join("")
-      : '<span style="font-size:12px;color:#5b7b99">今日・明日に空いてる対象枠がありません</span>';
+    var open = mkExpandedId === d.id;
     var done = (mkJustAdded.id === d.id && Date.now() - mkJustAdded.ts < 4000) ? '<span class="mk-done-badge">✓</span>' : '';
-    return '<div class="mk-dish">' + done + '<div class="mk-name">' + esc(d.name) + '</div><div class="mk-meta">' + tags + '</div>'
-      + '<div class="mk-actions">' + btns + '<button type="button" class="mk-pick" data-mkassign="' + esc(d.id) + '">曜日を選ぶ</button></div></div>';
+    var acts = '';
+    if(open){
+      var qs = quickSlotsFor(d);
+      var btns = qs.length ? qs.map(function(q){ return '<button type="button" class="mk-quick" data-mkquick="' + esc(d.id) + '|' + q.di + '|' + q.meal + '">' + esc(q.label) + '</button>'; }).join("")
+        : '<span style="font-size:12px;color:#5b7b99">今日・明日に空いてる対象枠がありません</span>';
+      acts = '<div class="mk-actions">' + btns + '<button type="button" class="mk-pick" data-mkassign="' + esc(d.id) + '">曜日を選ぶ</button></div>';
+    }
+    return '<div class="mk-dish">' + done
+      + '<button type="button" class="mk-row" data-mkexpand="' + esc(d.id) + '" aria-expanded="' + (open ? 'true' : 'false') + '">'
+      + '<span class="mk-name">' + esc(d.name) + '</span><span class="mk-meta">' + tags + '</span>'
+      + '<span class="mk-caret">' + (open ? '▴' : '▾') + '</span></button>' + acts + '</div>';
   }).join("");
   if(rows.length > MAX) html += '<p class="sub">ほか ' + (rows.length - MAX) + '品あります（条件を絞ると見つけやすいよ）</p>';
   list.innerHTML = html;
@@ -4426,6 +4518,10 @@ document.addEventListener("click", function(ev){
   if(modeBtn){ mkMode = modeBtn.id === "mkModeOne" ? "one" : "only"; renderMakeable(); return; }
   var fchip = t.closest("[data-mkf]");
   if(fchip){ var k = fchip.getAttribute("data-mkf"); mkFilters[k] = !mkFilters[k]; renderMakeable(); return; }
+  if(t.closest("#mkOpenBtn")){ switchView("makeable"); return; }
+  if(t.closest("#mkBackBtn")){ switchView("stock"); return; }
+  var eb = t.closest("[data-mkexpand]");
+  if(eb){ var eid = eb.getAttribute("data-mkexpand"); mkExpandedId = mkExpandedId === eid ? "" : eid; renderMakeable(); return; }
   var qb = t.closest("[data-mkquick]");
   if(qb){
     var p = qb.getAttribute("data-mkquick").split("|");
@@ -4453,6 +4549,8 @@ document.addEventListener("click", function(ev){
     if(bar){ bar.classList.add("show"); bar.scrollIntoView({ behavior: "smooth", block: "center" }); }
   }
 });
+/* テーマ切替UIは使わない（デザインは angel に統一）ので、設定画面のテーマカードを隠す */
+(function(){ var to = document.querySelector(".themeopts"); if(to){ var c = to.closest(".card"); if(c) c.style.display = "none"; } })();
 /* リップル（このカード内のボタンだけ） */
 document.addEventListener("pointerdown", function(ev){
   var b = ev.target && ev.target.closest ? ev.target.closest("#mkCard button") : null;
@@ -6454,8 +6552,8 @@ document.addEventListener("visibilitychange", function(){ if(document.visibility
 
 /* ================= テーマ切替（端末ローカルのみ・Firestore同期対象外） ================= */
 var LS_THEME = "mmk_theme";
-var THEME_IDS = ["buruaka","pan","yami","tenshi","poke","sbr","gold","suguri","dande","usu","giorno","smash","metaphor","persona3","megaten","dq11","ado","kouichi","bokuhime"];
-var THEME_META = { buruaka:"#1290d8", pan:"#c05f14", yami:"#241826", tenshi:"#7ecbf2", poke:"#ffcb05", sbr:"#1a7a6b", gold:"#c9a227", suguri:"#f2c200", dande:"#5b2a9c", usu:"#f2d06b", giorno:"#d63384", smash:"#0a0a0f", metaphor:"#14524a", persona3:"#0a1736", megaten:"#171310", dq11:"#35a9e6", ado:"#081226", kouichi:"#f4f4f2", bokuhime:"#f27ba7" };
+var THEME_IDS = ["buruaka","pan","yami","tenshi","poke","sbr","gold","suguri","dande","usu","giorno","smash","metaphor","persona3","megaten","dq11","ado","kouichi","bokuhime","angel"];
+var THEME_META = { buruaka:"#1290d8", pan:"#c05f14", yami:"#241826", tenshi:"#7ecbf2", poke:"#ffcb05", sbr:"#1a7a6b", gold:"#c9a227", suguri:"#f2c200", dande:"#5b2a9c", usu:"#f2d06b", giorno:"#d63384", smash:"#0a0a0f", metaphor:"#14524a", persona3:"#0a1736", megaten:"#171310", dq11:"#35a9e6", ado:"#081226", kouichi:"#f4f4f2", bokuhime:"#f27ba7", angel:"#7ecbf2" };
 function currentTheme(){ var t = document.documentElement.getAttribute("data-theme"); return THEME_IDS.indexOf(t)>=0 ? t : "buruaka"; }
 function applyTheme(t, save){
   if(THEME_IDS.indexOf(t)<0) t = "buruaka";
