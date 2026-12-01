@@ -768,8 +768,8 @@
       .mk-backrow{margin:2px 0 8px}
       .mk-back{border:1.5px solid #bfe0ff;background:#fff;color:#2f5d8a;font-weight:800;font-size:13.5px;border-radius:999px;padding:8px 16px;cursor:pointer;transition:transform .2s ease-out}
       .mk-back:active{transform:scale(.96)}
-      .mk-row{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:none;padding:2px 0;cursor:pointer;color:inherit}
-      .mk-row .mk-name{font-weight:800;font-size:14.5px;color:#23486b;flex:1;min-width:0}
+      .mk-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;width:100%;text-align:left;padding:2px 0;cursor:pointer;color:inherit}
+      .mk-row .mk-name{font-weight:800;font-size:14.5px;color:#23486b;min-width:0;padding-right:0;line-height:1.35}
       .mk-row .mk-meta{display:flex;flex-wrap:wrap;gap:4px;margin:0}
       .mk-caret{flex:none;color:#7a9cbd;font-size:13px;font-weight:900}
       #view-makeable .mk-dish{padding:9px 11px;margin-bottom:7px;border-radius:16px}
@@ -3314,9 +3314,9 @@ function renderMakeable(){
       acts = '<div class="mk-actions">' + btns + '<button type="button" class="mk-pick" data-mkassign="' + esc(d.id) + '">曜日を選ぶ</button></div>';
     }
     return '<div class="mk-dish">' + done
-      + '<button type="button" class="mk-row" data-mkexpand="' + esc(d.id) + '" aria-expanded="' + (open ? 'true' : 'false') + '">'
+      + '<div class="mk-row" role="button" tabindex="0" data-mkexpand="' + esc(d.id) + '" aria-expanded="' + (open ? 'true' : 'false') + '">'
       + '<span class="mk-name">' + esc(d.name) + '</span><span class="mk-meta">' + tags + '</span>'
-      + '<span class="mk-caret">' + (open ? '▴' : '▾') + '</span></button>' + acts + '</div>';
+      + '<span class="mk-caret">' + (open ? '▴' : '▾') + '</span></div>' + acts + '</div>';
   }).join("");
   if(rows.length > MAX) html += '<p class="sub">ほか ' + (rows.length - MAX) + '品あります（条件を絞ると見つけやすいよ）</p>';
   list.innerHTML = html;
