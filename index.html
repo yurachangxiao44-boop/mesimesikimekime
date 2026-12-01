@@ -2022,6 +2022,30 @@
       .mk-caret{flex:none;color:#7a9cbd;font-size:13px;font-weight:900}
       #view-makeable .mk-dish{padding:9px 11px;margin-bottom:7px;border-radius:16px}
       #view-makeable .mk-actions{margin-top:8px}
+
+      /* ================= ベントー（案2×天使×パン） ================= */
+      .bento{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+      .btile{display:block;width:100%;text-align:left;background:var(--surface);border:1.5px solid var(--line-soft);border-radius:22px;box-shadow:var(--shadow);padding:12px 13px;cursor:pointer;color:var(--ink);position:relative;overflow:hidden;transition:transform .2s ease-out;font-family:inherit}
+      .btile:active{transform:scale(.97)}
+      .btile .bt-lab{display:block;font-size:12.5px;font-weight:800;color:var(--ink2)}
+      .btile .bt-num{display:block;font-size:26px;font-weight:900;color:var(--green-deep);line-height:1.15;margin-top:2px}
+      .btile .bt-num small{font-size:13px;font-weight:800;color:var(--ink2)}
+      .btile .bt-sub{display:block;font-size:11.5px;font-weight:700;color:var(--ink2);margin-top:1px}
+      .btile.hero{grid-column:span 2;background:linear-gradient(150deg,#ffffff,#e3f3ff);padding:14px}
+      .btile.hero .bt-halo{display:block;width:54px;height:15px;border:3.5px solid var(--halo);border-radius:50%;box-shadow:0 0 10px rgba(255,217,104,.65);margin-bottom:4px}
+      .btile.hero .bt-bread{position:absolute;right:12px;top:10px;width:64px;height:48px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 48'%3E%3Cpath d='M8 30c-4-10 6-20 24-20s28 10 24 20c-1 4-4 6-8 6H16c-4 0-7-2-8-6z' fill='%23f5c86e'/%3E%3Cpath d='M22 16l4 6M32 14l4 6M42 16l4 6' stroke='%23d99a2b' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:64px 48px}
+      .btile.hero .bt-lab{font-size:14px;color:#2f5d8a}
+      .btile.hero .bt-hero-num{display:block;font-size:34px;font-weight:900;color:var(--green-deep);line-height:1.1}
+      .btile.hero .bt-hero-num small{font-size:15px;font-weight:800;color:var(--ink2);margin-left:2px}
+      .btile.bread{background:linear-gradient(150deg,#fff7e8,#fdeed3);border-color:#f0dcb2}
+      .btile.bread .bt-num{color:#b8860b}
+      .btile.wide{grid-column:span 2}
+      .btile .bt-dish{display:block;font-size:16.5px;font-weight:900;color:var(--ink);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .mk-bread{display:inline-block;width:40px;height:30px;vertical-align:-7px;margin-left:8px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 48'%3E%3Cpath d='M8 30c-4-10 6-20 24-20s28 10 24 20c-1 4-4 6-8 6H16c-4 0-7-2-8-6z' fill='%23f5c86e'/%3E%3Cpath d='M22 16l4 6M32 14l4 6M42 16l4 6' stroke='%23d99a2b' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:40px 30px}
+      /* 献立ボード・買い物リストの密度（天使テーマ配下） */
+      html[data-theme="angel"] .day{margin-bottom:10px}
+      html[data-theme="angel"] .slot{padding:7px 9px}
+      html[data-theme="angel"] .buyrow{padding:9px 10px}
 </style>
     <script>
       /* テーマは端末ローカルのみ（localStorage）・同期対象外。描画前に適用してゲートにも反映 */
@@ -2166,12 +2190,29 @@
             </div>
           </div>
         </div>
-        <!-- ②.5 在庫だけで作れる（専用画面への入口） -->
-        <div class="card angel-entry">
-          <button type="button" class="mk-entry-btn" id="mkOpenBtn">
-            <span class="mk-entry-halo" aria-hidden="true"></span>
-            <span class="mk-entry-main">👼 在庫だけで作れる <b><span id="mkEntryCount">…</span>品</b></span>
-            <span class="mk-entry-sub">材料が全部そろう料理だけ・時短や低カロリーでも絞れるよ ›</span>
+        <!-- ②.5 ベントー（状態サマリ＋各画面への入口） -->
+        <div class="bento" id="bentoGrid">
+          <button type="button" class="btile hero" id="mkOpenBtn">
+            <span class="bt-halo" aria-hidden="true"></span>
+            <span class="bt-bread" aria-hidden="true"></span>
+            <span class="bt-lab">👼 在庫だけで作れる</span>
+            <span class="bt-hero-num"><span id="mkEntryCount">…</span><small>品</small></span>
+            <span class="bt-sub">材料が全部そろう料理だけ・時短や低カロリーでも絞れるよ ›</span>
+          </button>
+          <button type="button" class="btile bread" data-bento="soon">
+            <span class="bt-lab">🍞 そろそろ使って</span>
+            <span class="bt-num"><span id="bentoSoon">…</span><small>品</small></span>
+            <span class="bt-sub">期限が近いものから献立へ</span>
+          </button>
+          <button type="button" class="btile" data-bento="stock">
+            <span class="bt-lab">🧊 冷蔵 ／ 冷凍</span>
+            <span class="bt-num"><span id="bentoFridge">…</span><small> ／ </small><span id="bentoFreezer">…</span><small>品</small></span>
+            <span class="bt-sub">在庫一覧をみる</span>
+          </button>
+          <button type="button" class="btile wide" data-bento="board">
+            <span class="bt-lab">🍽️ 今日の晩ごはん</span>
+            <span class="bt-dish" id="bentoDinner">未定</span>
+            <span class="bt-sub">献立ボードをひらく ›</span>
           </button>
         </div>
         <!-- ③ 今日・明日の献立 -->
@@ -2309,7 +2350,7 @@
           <h2 data-en="COOK FROM STOCK">👼 在庫だけで作れる</h2>
           <p class="sub">材料が全部そろっている料理だけを出します。足りないのが1品だけの料理は「あと1品」で見られます（調味料は常備として数えません）。</p>
           <div class="mk-hero">
-            <div class="mk-halo"></div>
+            <div class="mk-halo"></div><span class="mk-bread" aria-hidden="true"></span>
             <div class="mk-count"><span id="mkCount">0</span><span class="mk-unit">品</span></div>
             <div class="mk-hero-label" id="mkHeroLabel">今ある材料で作れるよ</div>
           </div>
@@ -4549,6 +4590,35 @@ document.addEventListener("click", function(ev){
     if(bar){ bar.classList.add("show"); bar.scrollIntoView({ behavior: "smooth", block: "center" }); }
   }
 });
+
+/* ================= ベントー（ホーム先頭のタイル） ================= */
+function bentoDinnerName(){
+  var di = (new Date().getDay() + 6) % 7;
+  var o = getSlot(slotKey(di, "晩"));
+  if(!o) return "未定";
+  var id = o.complete || o.main;
+  var d = id ? dishById[id] : null;
+  return d ? d.name : "未定";
+}
+function updateBento(){
+  var items = (S.stock || []);
+  var soon = items.filter(function(it){ var dl = daysLeftEff(it); return dl !== null && dl <= 2; }).length;
+  var fr = items.filter(function(it){ return it.place === "fridge"; }).length;
+  var fz = items.filter(function(it){ return it.place === "freezer"; }).length;
+  var e;
+  e = $("bentoSoon"); if(e) e.textContent = soon;
+  e = $("bentoFridge"); if(e) e.textContent = fr;
+  e = $("bentoFreezer"); if(e) e.textContent = fz;
+  e = $("bentoDinner"); if(e) e.textContent = bentoDinnerName();
+}
+document.addEventListener("click", function(ev){
+  var b = ev.target.closest ? ev.target.closest("[data-bento]") : null;
+  if(!b) return;
+  var k = b.getAttribute("data-bento");
+  if(k === "board"){ switchView("board"); }
+  else if(k === "soon"){ var s = $("stockSuggest"); if(s){ var c = s.closest(".card"); if(c) c.scrollIntoView({ behavior: "smooth", block: "start" }); } }
+  else if(k === "stock"){ var l = $("stockList"); if(l) l.scrollIntoView({ behavior: "smooth", block: "start" }); }
+});
 /* テーマ切替UIは使わない（デザインは angel に統一）ので、設定画面のテーマカードを隠す */
 (function(){ var to = document.querySelector(".themeopts"); if(to){ var c = to.closest(".card"); if(c) c.style.display = "none"; } })();
 /* リップル（このカード内のボタンだけ） */
@@ -6397,7 +6467,7 @@ function renderEatenStockStep(matches){
 }
 
 /* ================= 全体描画とイベント ================= */
-function renderAll(){ renderStore(); renderTags(); renderBoard(); renderFlyer(); renderList(); renderStock(); renderNearMeals(); renderNutrition(); renderProfile();  renderMakeable(); }
+function renderAll(){ renderStore(); renderTags(); renderBoard(); renderFlyer(); renderList(); renderStock(); renderNearMeals(); renderNutrition(); renderProfile();  renderMakeable(); updateBento(); }
 /* 画面切替の共通処理：タブの選択状態と表示セクションを必ず一致させる。
    targetId を渡すと、その要素までスクロールする */
 function switchView(view, targetId){
