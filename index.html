@@ -768,9 +768,10 @@
       .mk-backrow{margin:2px 0 8px}
       .mk-back{border:1.5px solid #bfe0ff;background:#fff;color:#2f5d8a;font-weight:800;font-size:13.5px;border-radius:999px;padding:8px 16px;cursor:pointer;transition:transform .2s ease-out}
       .mk-back:active{transform:scale(.96)}
-      .mk-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;width:100%;text-align:left;padding:2px 0;cursor:pointer;color:inherit}
-      .mk-row .mk-name{font-weight:800;font-size:14.5px;color:#23486b;min-width:0;padding-right:0;line-height:1.35}
-      .mk-row .mk-meta{display:flex;flex-wrap:wrap;gap:4px;margin:0}
+      .mk-row{width:100%;text-align:left;padding:2px 0;cursor:pointer;color:inherit}
+      .mk-row-top{display:flex;align-items:flex-start;gap:8px}
+      .mk-row .mk-name{font-weight:800;font-size:14.5px;color:#23486b;flex:1;min-width:0;overflow-wrap:anywhere;padding-right:0;line-height:1.35}
+      .mk-row .mk-meta{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0 0}
       .mk-caret{flex:none;color:#7a9cbd;font-size:13px;font-weight:900}
       #view-makeable .mk-dish{padding:9px 11px;margin-bottom:7px;border-radius:16px}
       #view-makeable .mk-actions{margin-top:8px}
@@ -812,6 +813,10 @@
       .btile.hero .bt-cta{display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#7ecbf2,#2e9fd8);color:#fff;border-radius:999px;padding:8px 16px;font-weight:900;font-size:13.5px;margin-top:9px;box-shadow:0 4px 12px rgba(46,159,216,.35)}
       .btile .bt-rip{position:absolute;border-radius:50%;background:rgba(126,203,242,.45);transform:scale(0);pointer-events:none;animation:mkrip .55s ease-out forwards}
       .btile.bread .bt-rip{background:rgba(245,200,110,.5)}
+
+      .mk-searchrow{margin:2px 0 8px}
+      #mkSearch{width:100%;box-sizing:border-box;border:1.5px solid #bfe0ff;border-radius:999px;padding:11px 16px;font-size:14.5px;font-family:inherit;background:#f7fcff;color:#23486b;outline:none}
+      #mkSearch:focus{border-color:#4db8ec;background:#fff;box-shadow:0 0 0 3px rgba(126,203,242,.25)}
 </style>
     <script>
       /* テーマは端末ローカルのみ（localStorage）・同期対象外。描画前に適用してゲートにも反映 */
@@ -1129,6 +1134,7 @@
             <button type="button" class="mk-mode on" id="mkModeOnly">在庫だけ</button>
             <button type="button" class="mk-mode" id="mkModeOne">あと1品</button>
           </div>
+          <div class="mk-searchrow"><input type="search" id="mkSearch" placeholder="🔍 料理名・材料でさがす（例：卵、親子丼）" autocomplete="off"></div>
           <div class="mk-filters" id="mkFilters">
             <button type="button" class="mk-fchip" data-mkf="quick">⏱ 時短（20分以内）</button>
             <button type="button" class="mk-fchip" data-mkf="lowcal">🌿 低カロリー</button>
@@ -3190,6 +3196,7 @@ var mkCache = { sig: "", only: [], one: [] };
 var mkShownCount = 0;
 var mkJustAdded = { id: "", ts: 0 };
 var mkExpandedId = "";
+var mkQuery = "";
 var mkPending = false;
 
 function mkStockSig(){
@@ -3243,6 +3250,14 @@ function mkPassFilters(rec){
   if(mkFilters.lowcal && (d.moods || []).indexOf("カロリー控えめ") < 0) return false;
   if(mkFilters.budget && (d.moods || []).indexOf("節約") < 0) return false;
   if(mkFilters.soon && !rec.soon) return false;
+  if(mkQuery){
+    var q = normIngName(mkQuery);
+    if(q){
+      var hit = normIngName(d.name).indexOf(q) >= 0;
+      if(!hit){ for(var i = 0; i < (d.ingredients || []).length; i++){ if(normIngName(d.ingredients[i].name).indexOf(q) >= 0){ hit = true; break; } } }
+      if(!hit) return false;
+    }
+  }
   return true;
 }
 function mkCountUp(target){
@@ -3315,8 +3330,7 @@ function renderMakeable(){
     }
     return '<div class="mk-dish">' + done
       + '<div class="mk-row" role="button" tabindex="0" data-mkexpand="' + esc(d.id) + '" aria-expanded="' + (open ? 'true' : 'false') + '">'
-      + '<span class="mk-name">' + esc(d.name) + '</span><span class="mk-meta">' + tags + '</span>'
-      + '<span class="mk-caret">' + (open ? '▴' : '▾') + '</span></div>' + acts + '</div>';
+      + '<div class="mk-row-top"><span class="mk-name">' + esc(d.name) + '</span><span class="mk-caret">' + (open ? '▴' : '▾') + '</span></div><span class="mk-meta">' + tags + '</span></div>' + acts + '</div>';
   }).join("");
   if(rows.length > MAX) html += '<p class="sub">ほか ' + (rows.length - MAX) + '品あります（条件を絞ると見つけやすいよ）</p>';
   list.innerHTML = html;
@@ -3416,6 +3430,9 @@ document.addEventListener("pointerdown", function(ev){
   s.style.top = (ev.clientY - r.top - d / 2) + "px";
   b.appendChild(s);
   setTimeout(function(){ s.remove(); }, 600);
+});
+document.addEventListener("input", function(ev){
+  if(ev.target && ev.target.id === "mkSearch"){ mkQuery = ev.target.value || ""; renderMakeable(); }
 });
 /* テーマ切替UIは使わない（デザインは angel に統一）ので、設定画面のテーマカードを隠す */
 (function(){ var to = document.querySelector(".themeopts"); if(to){ var c = to.closest(".card"); if(c) c.style.display = "none"; } })();

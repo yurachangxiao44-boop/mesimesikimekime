@@ -36,19 +36,21 @@
       .mk-backrow{margin:2px 0 8px}
       .mk-back{border:1.5px solid #bfe0ff;background:#fff;color:#2f5d8a;font-weight:800;font-size:13.5px;border-radius:999px;padding:8px 16px;cursor:pointer;transition:transform .2s ease-out}
       .mk-back:active{transform:scale(.96)}
-      .mk-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;width:100%;text-align:left;padding:2px 0;cursor:pointer;color:inherit}
-      .mk-row .mk-name{font-weight:800;font-size:14.5px;color:#23486b;min-width:0;padding-right:0;line-height:1.35}
-      .mk-row .mk-meta{display:flex;flex-wrap:wrap;gap:4px;margin:0}
+      .mk-row{width:100%;text-align:left;padding:2px 0;cursor:pointer;color:inherit}
+      .mk-row-top{display:flex;align-items:flex-start;gap:8px}
+      .mk-row .mk-name{font-weight:800;font-size:14.5px;color:#23486b;flex:1;min-width:0;overflow-wrap:anywhere;padding-right:0;line-height:1.35}
+      .mk-row .mk-meta{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0 0}
       .mk-caret{flex:none;color:#7a9cbd;font-size:13px;font-weight:900}
       #view-makeable .mk-dish{padding:9px 11px;margin-bottom:7px;border-radius:16px}
       #view-makeable .mk-actions{margin-top:8px}
       .mk-bread{display:inline-block;width:40px;height:30px;vertical-align:-7px;margin-left:8px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 48'%3E%3Cpath d='M8 30c-4-10 6-20 24-20s28 10 24 20c-1 4-4 6-8 6H16c-4 0-7-2-8-6z' fill='%23f5c86e'/%3E%3Cpath d='M22 16l4 6M32 14l4 6M42 16l4 6' stroke='%23d99a2b' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:40px 30px}
+      .mk-searchrow{margin:2px 0 8px}
 </style></head><body>
-<div class="mk-dish"><div class="mk-row" role="button" tabindex="0" data-mkexpand="x" aria-expanded="false"><span class="mk-name">もやしと卵のポン酢あんかけ</span><span class="mk-meta"><span class="mk-tag">主菜</span><span class="mk-tag ok">✓ そろってる</span><span class="mk-tag">⏱ 15分</span><span class="mk-tag">149kcal（概算）</span></span><span class="mk-caret">▾</span></div></div>
-<div class="mk-dish"><div class="mk-row" role="button" tabindex="0" data-mkexpand="y" aria-expanded="false"><span class="mk-name">レンジで、野菜たっぷり巣ごもり卵</span><span class="mk-meta"><span class="mk-tag">主菜</span><span class="mk-tag ok">✓ そろってる</span><span class="mk-tag">⏱ 5分</span><span class="mk-tag">178kcal（概算）</span></span><span class="mk-caret">▾</span></div></div>
+<div class="mk-dish"><div class="mk-row" role="button" tabindex="0"><div class="mk-row-top"><span class="mk-name">もやしと卵のポン酢あんかけ</span><span class="mk-caret">▾</span></div><span class="mk-meta"><span class="mk-tag">主菜</span><span class="mk-tag ok">✓ そろってる</span><span class="mk-tag">⏱ 15分</span><span class="mk-tag">149kcal（概算）</span></span></div></div>
+<div class="mk-dish"><div class="mk-row" role="button" tabindex="0"><div class="mk-row-top"><span class="mk-name">レンジで、野菜たっぷり巣ごもり卵</span><span class="mk-caret">▾</span></div><span class="mk-meta"><span class="mk-tag">主菜</span><span class="mk-tag ok">✓ そろってる</span><span class="mk-tag">⏱ 5分</span><span class="mk-tag">178kcal（概算）</span></span></div></div>
 <script>
 window.addEventListener('load', function(){
-  var n = document.querySelector('.mk-name'), r = document.querySelector('.mk-row'), d = document.querySelector('.mk-dish');
-  document.title = 'NAME_W=' + Math.round(n.getBoundingClientRect().width) + ' ROW_W=' + Math.round(r.getBoundingClientRect().width) + ' DISH_H=' + Math.round(d.getBoundingClientRect().height);
+  var n = document.querySelector('.mk-name'), d = document.querySelector('.mk-dish');
+  document.title = 'NAME_W=' + Math.round(n.getBoundingClientRect().width) + ' DISH_H=' + Math.round(d.getBoundingClientRect().height) + ' VW=' + window.innerWidth;
 });
 </script></body></html>
