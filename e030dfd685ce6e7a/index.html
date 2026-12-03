@@ -207,17 +207,25 @@ function monthLabel(m){
 function gaugeCard(name, w){
   var C = 2 * Math.PI * 50;
   var pct = Math.max(0, Math.min(1, w.usedPct || 0));
-  var safeTxt = w.safe >= 0 ? yen(w.safe) : "あと" + yen(-w.safe) + "ほど調整が必要";
-  return '<div class="gauge-card"><div class="wname">' + esc(name) + '</div>' +
+  var hasSafety = (w.safetyLine || 0) > 0;
+  var mainLabel = hasSafety ? "無理なく使える目安" : "今月の見通し";
+  var mainAmt = hasSafety ? Math.max(0, w.safe) : Math.max(0, w.outlook);
+  var html = '<div class="gauge-card"><div class="wname">' + esc(name) + '</div>' +
     '<div class="ringwrap"><svg width="118" height="118" viewBox="0 0 118 118">' +
     '<circle class="ring-bg" cx="59" cy="59" r="50"></circle>' +
     '<circle class="ring-fg" cx="59" cy="59" r="50" stroke-dasharray="' + C.toFixed(1) +
       '" stroke-dashoffset="' + (C * (1 - pct)).toFixed(1) + '"></circle></svg>' +
-    '<div class="ring-center"><span class="lbl">無理なく使える目安</span>' +
-    '<span class="amt">' + yen(Math.max(0, w.safe)) + '</span></div></div>' +
-    '<div class="outlook">今月の見通し ' + yen(w.outlook) + '</div>' +
-    '<div class="sub2">1日あたり約 ' + yen(Math.max(0, w.perDay)) + '（あと' + w.daysLeft + '日）<br>' +
-    '安全ライン ' + yen(w.safetyLine) + '</div></div>';
+    '<div class="ring-center"><span class="lbl">' + mainLabel + '</span>' +
+    '<span class="amt">' + yen(mainAmt) + '</span></div></div>';
+  if (hasSafety){
+    html += '<div class="outlook">今月の見通し ' + yen(w.outlook) + '</div>';
+  }
+  html += '<div class="sub2">1日あたり約 ' + yen(Math.max(0, w.perDay)) + '（あと' + w.daysLeft + '日）';
+  if (hasSafety){
+    html += '<br>安全ライン ' + yen(w.safetyLine);
+  }
+  html += '</div></div>';
+  return html;
 }
 
 function mailItem(a){
@@ -279,8 +287,10 @@ function walletBudget(title, w, items){
   h += '<div class="row"><span class="k">生活費の見込み</span><span class="v">−' + yen(w.living) + '</span></div>';
   h += '<div class="row"><span class="k">使った分</span><span class="v">−' + yen(w.spent) + '</span></div>';
   h += '<div class="row total"><span class="k">今月の見通し</span><span class="v">' + yen(w.outlook) + '</span></div>';
-  h += '<div class="row"><span class="k">安全ライン</span><span class="v">−' + yen(w.safetyLine) + '</span></div>';
-  h += '<div class="row total"><span class="k">無理なく使える目安</span><span class="v">' + yen(Math.max(0, w.safe)) + '</span></div>';
+  if ((w.safetyLine || 0) > 0){
+    h += '<div class="row"><span class="k">安全ライン</span><span class="v">−' + yen(w.safetyLine) + '</span></div>';
+    h += '<div class="row total"><span class="k">無理なく使える目安</span><span class="v">' + yen(Math.max(0, w.safe)) + '</span></div>';
+  }
   h += '<h3>確定支払いの内訳</h3>';
   h += items.map(function(it){
     return '<div class="item' + (it.excluded ? ' dim' : '') + '"><div class="nm">' + esc(it.name) +
