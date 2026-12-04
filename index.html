@@ -1486,7 +1486,9 @@ var CATALOG = (window.KONDATE_CATALOG || []);
    （自作料理は状態 S に含まれて同期されるため、余分なフィールドを持ち込まない） */
 var ING_NORMS = new WeakMap();
 var ING_INDEX = null;
-buildIngIndex();
+/* 転置インデックスは初回の mkCompute で遅延構築する。
+   ここで即時に呼ぶと、normIngName が参照する STOCK_MODIFIERS（後方で代入される var）が
+   未初期化のまま使われて初期化全体が落ちるため、この位置では構築しない */
 var FLYER = window.KONDATE_FLYER || null;
 var FLYER_MATCH = window.KONDATE_FLYER_MATCH || [];
 var DAYS = ["月","火","水","木","金","土","日"];
@@ -3267,6 +3269,7 @@ function mkCompute(){
      自作料理はインデックス対象外なので常に候補に含める。
      インデックスが無い場合（構築失敗時）は cand=null のまま全件走査にフォールバックする */
   var cand = null;
+  if(!ING_INDEX){ try{ buildIngIndex(); }catch(e){ ING_INDEX = null; } }
   if(ING_INDEX){
     cand = {};
     var alias = (typeof PRICE_ALIAS !== "undefined" && PRICE_ALIAS) ? PRICE_ALIAS : null;
