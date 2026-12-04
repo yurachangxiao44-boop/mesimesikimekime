@@ -1357,21 +1357,114 @@
       }
       return { packs: packs, keyMap: keyMap };
     }
+    /* ---- IndexedDB キャッシュ（起動高速化） ----
+       復元済みのカタログ／役割オブジェクトを端末内の IndexedDB に保存しておき、
+       次回起動時は .enc 2ファイルへ HEAD して得たバイト長（Content-Length）の組が
+       保存時の stamp と一致すれば、PBKDF2・復号・解凍・JSON.parse を丸ごと省略する。
+       HEAD が失敗した場合（オフライン等）は、キャッシュがあればそれを使う。
+       IDB まわりが失敗した場合は常に従来フローへフォールバックする。 */
+    var KDATA_IDB_NAME = "mmk-cache";
+    var KDATA_IDB_STORE = "kv";
+    var KDATA_IDB_KEY = "catalogPack";
+    var __kdataStamp = null; /* 今回 HEAD で確認できた [catalog.enc, roles.enc] のバイト長 */
+    function kdataIdbOpen(){
+      return new Promise(function(resolve){
+        try{
+          if(!window.indexedDB){ resolve(null); return; }
+          var req = indexedDB.open(KDATA_IDB_NAME, 1);
+          req.onupgradeneeded = function(){ try{ req.result.createObjectStore(KDATA_IDB_STORE); }catch(e){} };
+          req.onsuccess = function(){ resolve(req.result); };
+          req.onerror = function(){ resolve(null); };
+          req.onblocked = function(){ resolve(null); };
+        }catch(e){ resolve(null); }
+      });
+    }
+    function kdataIdbGet(){
+      return kdataIdbOpen().then(function(db){
+        if(!db) return null;
+        return new Promise(function(resolve){
+          try{
+            var req = db.transaction(KDATA_IDB_STORE, "readonly").objectStore(KDATA_IDB_STORE).get(KDATA_IDB_KEY);
+            req.onsuccess = function(){ try{ db.close(); }catch(e){} resolve(req.result || null); };
+            req.onerror = function(){ try{ db.close(); }catch(e){} resolve(null); };
+          }catch(e){ resolve(null); }
+        });
+      }).catch(function(){ return null; });
+    }
+    function kdataIdbPut(obj){
+      return kdataIdbOpen().then(function(db){
+        if(!db) return;
+        try{
+          var tx = db.transaction(KDATA_IDB_STORE, "readwrite");
+          tx.objectStore(KDATA_IDB_STORE).put(obj, KDATA_IDB_KEY);
+          tx.oncomplete = function(){ try{ db.close(); }catch(e){} };
+          tx.onerror = function(){ try{ db.close(); }catch(e){} };
+          tx.onabort = function(){ try{ db.close(); }catch(e){} };
+        }catch(e){}
+      }).catch(function(){});
+    }
+    function kdataHeadLengths(){
+      return Promise.all(KDATA_FILES.map(function(name){
+        return fetch(KDATA_BASE + name + ".enc", { method: "HEAD" }).then(function(res){
+          if(!res.ok) throw new Error("HEAD に失敗しました: " + name);
+          var cl = res.headers.get("Content-Length");
+          if(cl == null) throw new Error("Content-Length がありません: " + name);
+          var n = parseInt(cl, 10);
+          if(!(n > 0)) throw new Error("Content-Length が不正です: " + name);
+          return n;
+        });
+      }));
+    }
+    /* キャッシュが使えれば KONDATE_CATALOG／ROLES を復元して __kondateReady を解決し true を返す */
+    var __kdataCachePromise = null;
+    function kdataTryCache(){
+      if(__kdataCachePromise) return __kdataCachePromise;
+      __kdataCachePromise = (async function(){
+        try{
+          var lens = null;
+          try{ lens = await kdataHeadLengths(); __kdataStamp = lens; }catch(e){ lens = null; }
+          var cached = await kdataIdbGet();
+          if(!cached || !cached.catalog || !cached.roles) return false;
+          if(lens && (!cached.stamp || cached.stamp[0] !== lens[0] || cached.stamp[1] !== lens[1])) return false;
+          window.KONDATE_CATALOG = cached.catalog;
+          window.KONDATE_ROLES = cached.roles;
+          __kondateDone = true;
+          if(__kondateResolve) __kondateResolve();
+          return true;
+        }catch(e){ return false; }
+      })();
+      return __kdataCachePromise;
+    }
+    /* 従来フローで読み込めたら、復元済みオブジェクトを IDB へ保存する（失敗しても無視する） */
+    function kdataSaveCache(){
+      try{
+        if(!window.KONDATE_CATALOG || !window.KONDATE_ROLES) return;
+        var save = function(){
+          if(__kdataStamp) kdataIdbPut({ stamp: __kdataStamp, catalog: window.KONDATE_CATALOG, roles: window.KONDATE_ROLES });
+        };
+        if(__kdataStamp) save();
+        else kdataHeadLengths().then(function(lens){ __kdataStamp = lens; save(); }).catch(function(){});
+      }catch(e){}
+    }
     function finishLoad(packs){
       window.KONDATE_CATALOG = JSON.parse(kondateUnpackCatalog(packs[0]));
       window.KONDATE_ROLES = JSON.parse(kondateUnpackRoles(packs[1]));
       __kondateDone = true;
       if(__kondateResolve) __kondateResolve();
+      kdataSaveCache();
     }
     /* 合言葉平文から鍵を導出して読み込む。成功したら導出鍵を localStorage に保存する */
     window.__kondateUnlock = function(passphrase){
       if(__kondateDone) return Promise.resolve(true);
       if(__kondateStarted) return Promise.resolve(false);
       __kondateStarted = true;
-      return loadAllPacks(passphrase, null).then(function(r){
-        saveDataKeys(r.keyMap);
-        finishLoad(r.packs);
-        return true;
+      return kdataTryCache().then(function(hit){
+        if(hit) return true;
+        return loadAllPacks(passphrase, null).then(function(r){
+          saveDataKeys(r.keyMap);
+          finishLoad(r.packs);
+          return true;
+        });
       }).catch(function(err){
         __kondateStarted = false;
         clearDataKeys();
@@ -1385,14 +1478,17 @@
       var stored = readDataKeys();
       if(!stored) return;
       __kondateStarted = true;
-      loadAllPacks(null, stored).then(function(r){
-        finishLoad(r.packs);
-      }).catch(function(err){
+      kdataTryCache().then(function(hit){
+        if(hit) return;
+        loadAllPacks(null, stored).then(function(r){
+          finishLoad(r.packs);
+        }).catch(function(err){
         __kondateStarted = false;
         clearDataKeys();
         try{ localStorage.removeItem(LS_GATE_KEY); }catch(e){}
         if(window.console && console.error) console.error(err);
         kdataGateError("保存した鍵でデータを読めませんでした。合言葉を入れ直してください。");
+        });
       });
     })();
     /* ---- 合言葉ゲート（初回入力の受け付け） ----
@@ -1478,6 +1574,15 @@ window.__kondateReady.then(function(){
 "use strict";
 /* ================= 基本データ ================= */
 var CATALOG = (window.KONDATE_CATALOG || []);
+/* 材料名の正規化キャッシュ（ING_NORMS）と転置インデックス（ING_INDEX）を構築する。
+   mkCompute／dishStockInfo の材料照合を「全料理×全材料の正規化」から
+   「在庫と一致しうる候補だけの評価」に変えるための土台。
+   normIngName／ingNormsOf／buildIngIndex は関数宣言（巻き上げ）なので、この位置で呼んでよい。
+   正規化キャッシュは料理オブジェクト自体には付けず WeakMap に分離する
+   （自作料理は状態 S に含まれて同期されるため、余分なフィールドを持ち込まない） */
+var ING_NORMS = new WeakMap();
+var ING_INDEX = null;
+buildIngIndex();
 var FLYER = window.KONDATE_FLYER || null;
 var FLYER_MATCH = window.KONDATE_FLYER_MATCH || [];
 var DAYS = ["月","火","水","木","金","土","日"];
@@ -3136,6 +3241,15 @@ function namesMatch(a, b){
   if(x.length < 2 || y.length < 2) return false;
   return x.indexOf(y) >= 0 || y.indexOf(x) >= 0;
 }
+/* namesMatch の正規化済み版：x／y はどちらも normIngName 適用後であることが前提。
+   判定規則は namesMatch と完全に同一（対称） */
+function namesMatchN(x, y){
+  if(!x || !y) return false;
+  if(x === y) return true;
+  if(typeof PRICE_ALIAS !== "undefined" && PRICE_ALIAS && (PRICE_ALIAS[x] === y || PRICE_ALIAS[y] === x)) return true;
+  if(x.length < 2 || y.length < 2) return false;
+  return x.indexOf(y) >= 0 || y.indexOf(x) >= 0;
+}
 function stockItemFor(ingName){
   var found = null;
   (S.stock || []).forEach(function(it){ if(!found && namesMatch(it.name, ingName)) found = it; });
@@ -3144,9 +3258,12 @@ function stockItemFor(ingName){
 /* 料理と在庫の照合。調味料・その他は常備品として不足に数えない */
 function dishStockInfo(d){
   var matched = [], missing = 0, urgency = 0, stockIds = {};
-  (d.ingredients || []).forEach(function(ing){
+  var stockN = (S.stock || []).map(function(it){ return { it: it, norm: normIngName(it.name) }; });
+  var ingN = ingNormsOf(d);
+  (d.ingredients || []).forEach(function(ing, j){
     if(ing.category === "調味料・その他") return;
-    var it = stockItemFor(ing.name);
+    var it = null, x = ingN[j];
+    if(x){ for(var i = 0; i < stockN.length; i++){ if(namesMatchN(x, stockN[i].norm)){ it = stockN[i].it; break; } } }
     if(it){
       matched.push(ing.name);
       if(!stockIds[it.id]){ stockIds[it.id] = true; var dl = daysLeftEff(it); urgency += (dl === null ? 1 : (dl < 0 ? 6 : (dl <= 2 ? 5 : (dl <= 5 ? 3 : 1)))); }
@@ -3203,28 +3320,84 @@ function mkStockSig(){
   return (S.stock || []).map(function(it){ return it.id + ":" + it.name; }).join("|")
     + "#" + (S.customDishes || []).length + "#" + (typeof CATALOG !== "undefined" ? CATALOG.length : 0);
 }
+/* 料理の材料名を正規化した配列を返す（材料の並びと同順）。初回だけ計算してキャッシュする */
+function ingNormsOf(d){
+  var v = ING_NORMS.get(d);
+  if(!v){
+    v = (d.ingredients || []).map(function(ing){ return normIngName(ing.name); });
+    ING_NORMS.set(d, v);
+  }
+  return v;
+}
+/* 転置インデックス：正規化材料名 → その材料（調味料・その他を除く）を持つカタログ料理の位置配列。
+   起動直後（CATALOG 確定時）に1回だけ構築する */
+function buildIngIndex(){
+  ING_INDEX = new Map();
+  CATALOG.forEach(function(d, di){
+    var norms = ingNormsOf(d);
+    var seen = {};
+    (d.ingredients || []).forEach(function(ing, j){
+      if(ing.category === "調味料・その他") return;
+      var k = norms[j];
+      if(!k || seen[k]) return;
+      seen[k] = true;
+      var arr = ING_INDEX.get(k);
+      if(!arr){ arr = []; ING_INDEX.set(k, arr); }
+      arr.push(di);
+    });
+  });
+}
 function mkCompute(){
   var stockN = (S.stock || []).map(function(it){ return { it: it, norm: normIngName(it.name) }; });
-  function findStock(ingName){
-    var x = normIngName(ingName);
+  function findStockN(x){
     if(!x) return null;
     for(var i = 0; i < stockN.length; i++){
-      var y = stockN[i].norm;
-      if(!y) continue;
-      if(x === y) return stockN[i].it;
-      if(typeof PRICE_ALIAS !== "undefined" && PRICE_ALIAS && (PRICE_ALIAS[x] === y || PRICE_ALIAS[y] === x)) return stockN[i].it;
-      if(x.length >= 2 && y.length >= 2 && (x.indexOf(y) >= 0 || y.indexOf(x) >= 0)) return stockN[i].it;
+      if(namesMatchN(x, stockN[i].norm)) return stockN[i].it;
     }
     return null;
   }
+  var dishes = allDishes();
+  /* 候補の絞り込み：転置インデックスから「在庫と一致しうる材料」を持つ料理だけを候補にする。
+     候補キーの集め方は findStockN の一致規則（完全一致／PRICE_ALIAS／2文字以上の相互包含）と同一で、
+     候補に入らない料理は一致する材料が1つも無いため、従来の全件走査でも必ず matchedN=0 で落ちる。
+     自作料理はインデックス対象外なので常に候補に含める。
+     インデックスが無い場合（構築失敗時）は cand=null のまま全件走査にフォールバックする */
+  var cand = null;
+  if(ING_INDEX){
+    cand = {};
+    var alias = (typeof PRICE_ALIAS !== "undefined" && PRICE_ALIAS) ? PRICE_ALIAS : null;
+    stockN.forEach(function(sn){
+      var y = sn.norm;
+      if(!y) return;
+      var keys = {};
+      if(ING_INDEX.has(y)) keys[y] = true;
+      if(alias){
+        if(alias[y] && ING_INDEX.has(alias[y])) keys[alias[y]] = true;
+        Object.keys(alias).forEach(function(k){ if(alias[k] === y && ING_INDEX.has(k)) keys[k] = true; });
+      }
+      if(y.length >= 2){
+        ING_INDEX.forEach(function(arr, k){
+          if(k.length >= 2 && (k.indexOf(y) >= 0 || y.indexOf(k) >= 0)) keys[k] = true;
+        });
+      }
+      Object.keys(keys).forEach(function(k){
+        ING_INDEX.get(k).forEach(function(di){ cand[di] = true; });
+      });
+    });
+    for(var ci = CATALOG.length; ci < dishes.length; ci++) cand[ci] = true;
+  }
   var only = [], one = [];
-  allDishes().forEach(function(d){
+  dishes.forEach(function(d, di){
+    if(cand && !cand[di]) return;
     if(roleOf(d) === "snack") return;
-    var ings = (d.ingredients || []).filter(function(ing){ return ing.category !== "調味料・その他"; });
-    if(!ings.length) return;
-    var missing = [], matchedN = 0, urgency = 0, soon = false, seen = {};
-    ings.forEach(function(ing){
-      var it = findStock(ing.name);
+    var rawIngs = d.ingredients || [];
+    var ingN = ingNormsOf(d);
+    var nIng = 0, missing = [], matchedN = 0, urgency = 0, soon = false, seen = {};
+    for(var j = 0; j < rawIngs.length; j++){
+      var ing = rawIngs[j];
+      if(ing.category === "調味料・その他") continue;
+      nIng++;
+      var it = findStockN(ingN[j]);
       if(it){
         matchedN++;
         if(!seen[it.id]){
@@ -3234,7 +3407,8 @@ function mkCompute(){
           if(dl !== null && dl <= 2) soon = true;
         }
       } else missing.push(ing.name);
-    });
+    }
+    if(!nIng) return;
     if(!matchedN) return;
     var rec = { d: d, missing: missing, soon: soon, score: urgency * 10 - missing.length * 4 + matchedN };
     if(missing.length === 0) only.push(rec);
@@ -3254,7 +3428,7 @@ function mkPassFilters(rec){
     var q = normIngName(mkQuery);
     if(q){
       var hit = normIngName(d.name).indexOf(q) >= 0;
-      if(!hit){ for(var i = 0; i < (d.ingredients || []).length; i++){ if(normIngName(d.ingredients[i].name).indexOf(q) >= 0){ hit = true; break; } } }
+      if(!hit){ var ingN = ingNormsOf(d); for(var i = 0; i < (d.ingredients || []).length; i++){ if(ingN[i].indexOf(q) >= 0){ hit = true; break; } } }
       if(!hit) return false;
     }
   }
