@@ -1273,10 +1273,17 @@
     var KDATA_FILES = ["catalog", "roles"];
     var LS_DATA_KEYS = "mmk_data_keys";
     var LS_GATE_KEY = "mmk_gate_hash"; /* 本体スクリプトの LS_GATE と同じキー */
+    var KDATA_GATE_HASH = "6674ffc6189a62f0d5890fbb465b0cf278b1afc7a0771de29a7f91940040bdb5"; /* 本体 GATE_HASH と一致させること */
+    var IDB_NAME = "mmk-cache";
+    var IDB_STORE = "kv";
+    var IDB_KEY = "catalogPackV2";
+    var IDB_TIMEOUT_MS = 2500;
     var __kondateResolve = null;
     window.__kondateReady = new Promise(function(res){ __kondateResolve = res; });
     var __kondateStarted = false;
     var __kondateDone = false;
+    var __kondateFromCache = false;
+    var __kondateCacheStamp = null;
     function b64ToBytes(b64){
       var clean = String(b64).replace(/\s+/g, "");
       var CHUNK = 32768;
@@ -1329,21 +1336,146 @@
       var text = await new Response(stream).text();
       return JSON.parse(text);
     }
+    function idbOpen(){
+      return new Promise(function(resolve, reject){
+        var idb;
+        try{ idb = window.indexedDB; }catch(e){ reject(e); return; }
+        if(!idb){ reject(new Error("no indexedDB")); return; }
+        var req;
+        try{ req = idb.open(IDB_NAME, 1); }catch(e){ reject(e); return; }
+        req.onupgradeneeded = function(ev){
+          try{
+            var db = ev.target.result;
+            if(!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+          }catch(e){}
+        };
+        req.onsuccess = function(){ resolve(req.result); };
+        req.onerror = function(){ reject(req.error || new Error("idb open error")); };
+        req.onblocked = function(){ reject(new Error("idb blocked")); };
+      });
+    }
+    function idbGet(key){
+      return idbOpen().then(function(db){
+        return new Promise(function(resolve){
+          var done = false;
+          function finish(val){
+            if(done) return;
+            done = true;
+            try{ db.close(); }catch(e){}
+            resolve(val);
+          }
+          try{
+            if(!db.objectStoreNames.contains(IDB_STORE)){ finish(null); return; }
+            var tx = db.transaction(IDB_STORE, "readonly");
+            var req = tx.objectStore(IDB_STORE).get(key);
+            req.onsuccess = function(){ finish(req.result || null); };
+            req.onerror = function(){ finish(null); };
+            tx.onabort = function(){ finish(null); };
+          }catch(e){ finish(null); }
+        });
+      }).catch(function(){ return null; });
+    }
+    function idbGetWithTimeout(key, ms){
+      var timer = null;
+      var timeoutP = new Promise(function(resolve){
+        timer = setTimeout(function(){ resolve(null); }, ms);
+      });
+      var readP = idbGet(key).then(function(v){
+        if(timer !== null){ clearTimeout(timer); timer = null; }
+        return v;
+      }, function(){
+        if(timer !== null){ clearTimeout(timer); timer = null; }
+        return null;
+      });
+      return Promise.race([readP, timeoutP]);
+    }
+    function idbPut(key, val){
+      return idbOpen().then(function(db){
+        return new Promise(function(resolve, reject){
+          var done = false;
+          function finish(err){
+            if(done) return;
+            done = true;
+            try{ db.close(); }catch(e){}
+            if(err) reject(err); else resolve();
+          }
+          try{
+            var tx = db.transaction(IDB_STORE, "readwrite");
+            tx.objectStore(IDB_STORE).put(val, key);
+            tx.oncomplete = function(){ finish(null); };
+            tx.onerror = function(){ finish(tx.error || new Error("idb put error")); };
+            tx.onabort = function(){ finish(tx.error || new Error("idb put abort")); };
+          }catch(e){ finish(e); }
+        });
+      });
+    }
+    function isValidCacheEntry(entry){
+      if(!entry || typeof entry !== "object") return false;
+      if(typeof entry.stamp !== "string" || !entry.stamp) return false;
+      if(!Array.isArray(entry.catalog) || entry.catalog.length === 0) return false;
+      if(!entry.roles || typeof entry.roles !== "object" || !entry.roles.main) return false;
+      if(!Array.isArray(entry.norms) || entry.norms.length !== entry.catalog.length) return false;
+      var c0 = entry.catalog[0], cL = entry.catalog[entry.catalog.length - 1];
+      var n0 = entry.norms[0], nL = entry.norms[entry.norms.length - 1];
+      if(!c0 || !cL || !Array.isArray(n0) || !Array.isArray(nL)) return false;
+      if(n0.length !== (c0.ingredients ? c0.ingredients.length : 0)) return false;
+      if(nL.length !== (cL.ingredients ? cL.ingredients.length : 0)) return false;
+      return true;
+    }
+    async function fetchHeadStamp(){
+      try{
+        var lens = await Promise.all(KDATA_FILES.map(async function(name){
+          var url = KDATA_BASE + name + ".enc";
+          var res = await fetch(url, { method: "HEAD" });
+          if(!res.ok) throw new Error("HEAD status " + res.status);
+          var cl = res.headers && res.headers.get("content-length");
+          return (cl && /^\d+$/.test(cl.trim())) ? cl.trim() : null;
+        }));
+        if(lens.every(function(x){ return x !== null; })){
+          return { ok: true, offline: false, stamp: lens.join(":") };
+        }
+        return { ok: true, offline: false, stamp: null };
+      }catch(e){
+        return { ok: false, offline: true, stamp: null };
+      }
+    }
+    async function tryReadCacheAndStamp(){
+      var results = await Promise.all([
+        idbGetWithTimeout(IDB_KEY, IDB_TIMEOUT_MS),
+        fetchHeadStamp()
+      ]);
+      var cached = results[0];
+      var head = results[1];
+      var hit = null;
+      if(isValidCacheEntry(cached)){
+        if(head.offline){
+          hit = cached;
+        } else if(head.stamp && cached.stamp === head.stamp){
+          hit = cached;
+        }
+      }
+      return { hit: hit, headStamp: head.stamp };
+    }
     async function fetchEnvelope(name){
       var url = KDATA_BASE + name + ".enc";
       var res = await fetch(url);
       if(!res.ok) throw new Error("データを取得できませんでした: " + url + " (" + res.status + ")");
+      var cl = res.headers && res.headers.get("content-length");
+      var lenStr = (cl && /^\d+$/.test(cl.trim())) ? cl.trim() : null;
       var env = await res.json();
       if(!env || !env.salt || !env.iv || !env.ct) throw new Error("データ形式が不正です: " + url);
-      return env;
+      return { env: env, len: lenStr };
     }
     /* passphrase があれば平文からファイルごとに鍵を導出し、無ければ storedKeys（保存鍵マップ）で復号する */
     async function loadAllPacks(passphrase, storedKeys){
       var packs = [];
       var keyMap = {};
+      var lens = [];
       for(var i = 0; i < KDATA_FILES.length; i++){
         var name = KDATA_FILES[i];
-        var env = await fetchEnvelope(name);
+        var fetched = await fetchEnvelope(name);
+        var env = fetched.env;
+        lens.push(fetched.len);
         var keyBits;
         if(passphrase != null){
           keyBits = await deriveKeyBits(passphrase, b64ToBytes(env.salt), env.iter);
@@ -1355,23 +1487,61 @@
         keyMap[name] = bytesToB64(keyBits);
         packs.push(await gunzipToPack(gzBytes));
       }
-      return { packs: packs, keyMap: keyMap };
+      var getStamp = lens.every(function(x){ return x !== null; }) ? lens.join(":") : null;
+      return { packs: packs, keyMap: keyMap, stamp: getStamp };
     }
-    function finishLoad(packs){
+    function finishLoad(packs, cacheStamp){
       window.KONDATE_CATALOG = JSON.parse(kondateUnpackCatalog(packs[0]));
       window.KONDATE_ROLES = JSON.parse(kondateUnpackRoles(packs[1]));
+      window.KONDATE_NORMS = null;
+      __kondateFromCache = false;
+      __kondateCacheStamp = cacheStamp || null;
       __kondateDone = true;
       if(__kondateResolve) __kondateResolve();
     }
+    function finishLoadFromCache(cached){
+      window.KONDATE_CATALOG = cached.catalog;
+      window.KONDATE_ROLES = cached.roles;
+      window.KONDATE_NORMS = cached.norms;
+      __kondateFromCache = true;
+      __kondateCacheStamp = cached.stamp || null;
+      __kondateDone = true;
+      if(__kondateResolve) __kondateResolve();
+    }
+    /* 従来フロー完了後に本体側から norms を受け取り、fire-and-forget で IDB へ保存する */
+    window.__kondateSaveCache = function(norms){
+      try{
+        if(__kondateFromCache) return;
+        if(!__kondateCacheStamp) return;
+        var cat = window.KONDATE_CATALOG, roles = window.KONDATE_ROLES;
+        if(!Array.isArray(cat) || !cat.length || !roles || typeof roles !== "object") return;
+        if(!Array.isArray(norms) || norms.length !== cat.length) return;
+        idbPut(IDB_KEY, {
+          stamp: __kondateCacheStamp,
+          catalog: cat,
+          roles: roles,
+          norms: norms
+        }).catch(function(){});
+      }catch(e){}
+    };
     /* 合言葉平文から鍵を導出して読み込む。成功したら導出鍵を localStorage に保存する */
     window.__kondateUnlock = function(passphrase){
       if(__kondateDone) return Promise.resolve(true);
       if(__kondateStarted) return Promise.resolve(false);
       __kondateStarted = true;
-      return loadAllPacks(passphrase, null).then(function(r){
-        saveDataKeys(r.keyMap);
-        finishLoad(r.packs);
-        return true;
+      return kdataSha256Hex(String(passphrase || "")).then(function(hex){
+        if(hex !== KDATA_GATE_HASH) return { hit: null, headStamp: null };
+        return tryReadCacheAndStamp().catch(function(){ return { hit: null, headStamp: null }; });
+      }).then(function(cr){
+        if(cr && cr.hit){
+          finishLoadFromCache(cr.hit);
+          return true;
+        }
+        return loadAllPacks(passphrase, null).then(function(r){
+          saveDataKeys(r.keyMap);
+          finishLoad(r.packs, (cr && cr.headStamp) || r.stamp);
+          return true;
+        });
       }).catch(function(err){
         __kondateStarted = false;
         clearDataKeys();
@@ -1383,10 +1553,26 @@
     /* 次回起動時：保存鍵があればゲート入力なしで復号を試みる。失敗したら保存鍵とゲート通過記録を消してゲートに戻す */
     (function tryStoredLoad(){
       var stored = readDataKeys();
-      if(!stored) return;
+      var hasValidKeys = !!(stored && KDATA_FILES.every(function(n){ return !!stored[n]; }));
+      var hasGate = false;
+      try{ hasGate = localStorage.getItem(LS_GATE_KEY) === KDATA_GATE_HASH; }catch(e){}
+      if(!stored && !hasGate) return;
       __kondateStarted = true;
-      loadAllPacks(null, stored).then(function(r){
-        finishLoad(r.packs);
+      var cachePromise = (hasValidKeys || hasGate)
+        ? tryReadCacheAndStamp().catch(function(){ return { hit: null, headStamp: null }; })
+        : Promise.resolve({ hit: null, headStamp: null });
+      cachePromise.then(function(cr){
+        if(cr && cr.hit){
+          finishLoadFromCache(cr.hit);
+          return;
+        }
+        if(!stored){
+          __kondateStarted = false;
+          return;
+        }
+        return loadAllPacks(null, stored).then(function(r){
+          finishLoad(r.packs, (cr && cr.headStamp) || r.stamp);
+        });
       }).catch(function(err){
         __kondateStarted = false;
         clearDataKeys();
@@ -1399,7 +1585,6 @@
        本体スクリプトは __kondateReady 完了後に動くため、初回入力はここで受ける。
        照合は本体と同じ SHA-256 ハッシュで先に行い、OK のときだけ入力された平文から
        鍵を導出して復号する。読み込み完了後は本体側のハンドラ＋自動通過チェックがゲートを閉じる。 */
-    var KDATA_GATE_HASH = "6674ffc6189a62f0d5890fbb465b0cf278b1afc7a0771de29a7f91940040bdb5"; /* 本体 GATE_HASH と一致させること */
     function kdataSha256Hex(str){
       var bytes = new TextEncoder().encode(str);
       if(window.crypto && crypto.subtle && crypto.subtle.digest){
@@ -1485,6 +1670,8 @@ var CATALOG = (window.KONDATE_CATALOG || []);
    正規化キャッシュは料理オブジェクト自体には付けず WeakMap に分離する
    （自作料理は状態 S に含まれて同期されるため、余分なフィールドを持ち込まない） */
 var ING_NORMS = new WeakMap();
+var ING_NORMS_ARR = null;
+var ING_CAT_IDX = null;
 var ING_INDEX = null;
 /* 転置インデックスは初回の mkCompute で遅延構築する。
    ここで即時に呼ぶと、normIngName が参照する STOCK_MODIFIERS（後方で代入される var）が
@@ -3226,8 +3413,32 @@ function mkStockSig(){
   return (S.stock || []).map(function(it){ return it.id + ":" + it.name; }).join("|")
     + "#" + (S.customDishes || []).length + "#" + (typeof CATALOG !== "undefined" ? CATALOG.length : 0);
 }
-/* 料理の材料名を正規化した配列を返す（材料の並びと同順）。初回だけ計算してキャッシュする */
-function ingNormsOf(d){
+/* ローダから受け渡された正規化済み材料名配列（CATALOG 添字と平行）を取り込む。
+   STOCK_MODIFIERS 等の初期化が済んだこの位置で参照の取り込みのみ行う */
+if(Array.isArray(window.KONDATE_NORMS) && window.KONDATE_NORMS.length === CATALOG.length){
+  ING_NORMS_ARR = window.KONDATE_NORMS;
+}
+function getCatalogIndexOf(d){
+  if(!ING_CAT_IDX){
+    ING_CAT_IDX = new WeakMap();
+    for(var i = 0; i < CATALOG.length; i++){ ING_CAT_IDX.set(CATALOG[i], i); }
+  }
+  return ING_CAT_IDX.get(d);
+}
+/* 料理の材料名を正規化した配列を返す（材料の並びと同順）。
+   平行配列 ING_NORMS_ARR（CATALOG 添字対応）があればそちらを優先し、
+   無い料理（自作料理など）は従来どおり計算して WeakMap に入れる */
+function ingNormsOf(d, di){
+  if(ING_NORMS_ARR){
+    var idx = (typeof di === "number" && di >= 0 && di < CATALOG.length && CATALOG[di] === d)
+      ? di
+      : getCatalogIndexOf(d);
+    if(idx !== undefined){
+      var cached = ING_NORMS_ARR[idx];
+      var expectedLen = d && d.ingredients ? d.ingredients.length : 0;
+      if(Array.isArray(cached) && cached.length === expectedLen) return cached;
+    }
+  }
   var v = ING_NORMS.get(d);
   if(!v){
     v = (d.ingredients || []).map(function(ing){ return normIngName(ing.name); });
@@ -3236,22 +3447,27 @@ function ingNormsOf(d){
   return v;
 }
 /* 転置インデックス：正規化材料名 → その材料（調味料・その他を除く）を持つカタログ料理の位置配列。
-   起動直後（CATALOG 確定時）に1回だけ構築する */
+   初回の mkCompute で遅延構築する。ING_NORMS_ARR が揃っていればそれを使い、無い場合だけ従来どおり計算する */
 function buildIngIndex(){
   ING_INDEX = new Map();
-  CATALOG.forEach(function(d, di){
-    var norms = ingNormsOf(d);
-    var seen = {};
-    (d.ingredients || []).forEach(function(ing, j){
-      if(ing.category === "調味料・その他") return;
+  var hasArr = !!(ING_NORMS_ARR && ING_NORMS_ARR.length === CATALOG.length);
+  for(var di = 0; di < CATALOG.length; di++){
+    var d = CATALOG[di];
+    var ings = d.ingredients || [];
+    var norms = (hasArr && Array.isArray(ING_NORMS_ARR[di]) && ING_NORMS_ARR[di].length === ings.length)
+      ? ING_NORMS_ARR[di]
+      : ingNormsOf(d, di);
+    var seen = Object.create(null);
+    for(var j = 0; j < ings.length; j++){
+      if(ings[j].category === "調味料・その他") continue;
       var k = norms[j];
-      if(!k || seen[k]) return;
+      if(!k || seen[k]) continue;
       seen[k] = true;
       var arr = ING_INDEX.get(k);
       if(!arr){ arr = []; ING_INDEX.set(k, arr); }
       arr.push(di);
-    });
-  });
+    }
+  }
 }
 function mkCompute(){
   var stockN = (S.stock || []).map(function(it){ return { it: it, norm: normIngName(it.name) }; });
@@ -3298,7 +3514,7 @@ function mkCompute(){
     if(cand && !cand[di]) return;
     if(roleOf(d) === "snack") return;
     var rawIngs = d.ingredients || [];
-    var ingN = ingNormsOf(d);
+    var ingN = ingNormsOf(d, di);
     var nIng = 0, missing = [], matchedN = 0, urgency = 0, soon = false, seen = {};
     for(var j = 0; j < rawIngs.length; j++){
       var ing = rawIngs[j];
@@ -5617,8 +5833,57 @@ $("gateForm").addEventListener("submit", function(ev){
   });
 });
 
+/* 従来フロー（キャッシュ未使用）で読み込んだ直後、画面表示を妨げないタイミングで
+   全カタログ分の正規化済み材料名配列（norms）を構築して IDB へ保存する */
+function scheduleNormsCacheSave(){
+  try{
+    if(ING_NORMS_ARR) return;
+    if(typeof window.__kondateSaveCache !== "function") return;
+    if(!CATALOG || !CATALOG.length) return;
+    var total = CATALOG.length;
+    var norms = new Array(total);
+    var memo = Object.create(null);
+    var pos = 0;
+    var CHUNK = 4000;
+    function step(){
+      try{
+        if(ING_NORMS_ARR) return;
+        var end = Math.min(pos + CHUNK, total);
+        for(var i = pos; i < end; i++){
+          var d = CATALOG[i];
+          var existing = ING_NORMS.get(d);
+          var ings = d && d.ingredients ? d.ingredients : [];
+          if(existing && existing.length === ings.length){
+            norms[i] = existing;
+          } else {
+            var arr = new Array(ings.length);
+            for(var j = 0; j < ings.length; j++){
+              var raw = ings[j] ? ings[j].name : "";
+              var key = String(raw || "");
+              var nv = memo[key];
+              if(nv === undefined){ nv = normIngName(key); memo[key] = nv; }
+              arr[j] = nv;
+            }
+            norms[i] = arr;
+          }
+        }
+        pos = end;
+        if(pos < total){
+          setTimeout(step, 0);
+        } else {
+          ING_NORMS_ARR = norms;
+          window.KONDATE_NORMS = norms;
+          window.__kondateSaveCache(norms);
+        }
+      }catch(e){}
+    }
+    setTimeout(step, 100);
+  }catch(e){}
+}
+
 /* ゲート通過済みの端末はそのまま起動。通過前はFirebaseへ接続せず、本体も描画しない */
 try{ if(localStorage.getItem(LS_GATE) === GATE_HASH) startApp(); }catch(e){}
+scheduleNormsCacheSave();
 })();
 }).catch(function(err){
   /* データ復元に失敗したらゲート上に知らせて、無言で固まらないようにする */
