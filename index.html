@@ -1283,6 +1283,7 @@
     var __kondateStarted = false;
     var __kondateDone = false;
     var __kondateFromCache = false;
+    var __kondateCacheHasNorms = false;
     var __kondateCacheStamp = null;
     function b64ToBytes(b64){
       var clean = String(b64).replace(/\s+/g, "");
@@ -1409,17 +1410,21 @@
         });
       });
     }
-    function isValidCacheEntry(entry){
-      if(!entry || typeof entry !== "object") return false;
-      if(typeof entry.stamp !== "string" || !entry.stamp) return false;
-      if(!Array.isArray(entry.catalog) || entry.catalog.length === 0) return false;
-      if(!entry.roles || typeof entry.roles !== "object" || !entry.roles.main) return false;
+    function hasValidCacheNorms(entry){
+      if(!entry || !Array.isArray(entry.catalog) || entry.catalog.length === 0) return false;
       if(!Array.isArray(entry.norms) || entry.norms.length !== entry.catalog.length) return false;
       var c0 = entry.catalog[0], cL = entry.catalog[entry.catalog.length - 1];
       var n0 = entry.norms[0], nL = entry.norms[entry.norms.length - 1];
       if(!c0 || !cL || !Array.isArray(n0) || !Array.isArray(nL)) return false;
       if(n0.length !== (c0.ingredients ? c0.ingredients.length : 0)) return false;
       if(nL.length !== (cL.ingredients ? cL.ingredients.length : 0)) return false;
+      return true;
+    }
+    function isValidCacheEntry(entry){
+      if(!entry || typeof entry !== "object") return false;
+      if(typeof entry.stamp !== "string" || !entry.stamp) return false;
+      if(!Array.isArray(entry.catalog) || entry.catalog.length === 0) return false;
+      if(!entry.roles || typeof entry.roles !== "object" || !entry.roles.main) return false;
       return true;
     }
     async function fetchHeadStamp(){
@@ -1491,27 +1496,42 @@
       return { packs: packs, keyMap: keyMap, stamp: getStamp };
     }
     function finishLoad(packs, cacheStamp){
-      window.KONDATE_CATALOG = JSON.parse(kondateUnpackCatalog(packs[0]));
-      window.KONDATE_ROLES = JSON.parse(kondateUnpackRoles(packs[1]));
+      var cat = JSON.parse(kondateUnpackCatalog(packs[0]));
+      var roles = JSON.parse(kondateUnpackRoles(packs[1]));
+      window.KONDATE_CATALOG = cat;
+      window.KONDATE_ROLES = roles;
       window.KONDATE_NORMS = null;
       __kondateFromCache = false;
+      __kondateCacheHasNorms = false;
       __kondateCacheStamp = cacheStamp || null;
       __kondateDone = true;
       if(__kondateResolve) __kondateResolve();
+      /* norms 構築を待たずに catalog+roles のみのキャッシュを即保存する（fire-and-forget） */
+      try{
+        if(__kondateCacheStamp && Array.isArray(cat) && cat.length && roles && typeof roles === "object"){
+          idbPut(IDB_KEY, {
+            stamp: __kondateCacheStamp,
+            catalog: cat,
+            roles: roles
+          }).catch(function(){});
+        }
+      }catch(e){}
     }
     function finishLoadFromCache(cached){
+      var validNorms = hasValidCacheNorms(cached);
       window.KONDATE_CATALOG = cached.catalog;
       window.KONDATE_ROLES = cached.roles;
-      window.KONDATE_NORMS = cached.norms;
+      window.KONDATE_NORMS = validNorms ? cached.norms : null;
       __kondateFromCache = true;
+      __kondateCacheHasNorms = validNorms;
       __kondateCacheStamp = cached.stamp || null;
       __kondateDone = true;
       if(__kondateResolve) __kondateResolve();
     }
-    /* 従来フロー完了後に本体側から norms を受け取り、fire-and-forget で IDB へ保存する */
+    /* 従来フロー完了後または norms 無しキャッシュヒット後に本体側から norms を受け取り、fire-and-forget で IDB を更新する */
     window.__kondateSaveCache = function(norms){
       try{
-        if(__kondateFromCache) return;
+        if(__kondateFromCache && __kondateCacheHasNorms) return;
         if(!__kondateCacheStamp) return;
         var cat = window.KONDATE_CATALOG, roles = window.KONDATE_ROLES;
         if(!Array.isArray(cat) || !cat.length || !roles || typeof roles !== "object") return;
@@ -1521,7 +1541,7 @@
           catalog: cat,
           roles: roles,
           norms: norms
-        }).catch(function(){});
+        }).then(function(){ __kondateCacheHasNorms = true; }).catch(function(){});
       }catch(e){}
     };
     /* 合言葉平文から鍵を導出して読み込む。成功したら導出鍵を localStorage に保存する */
@@ -3408,6 +3428,8 @@ var mkJustAdded = { id: "", ts: 0 };
 var mkExpandedId = "";
 var mkQuery = "";
 var mkPending = false;
+var mkTimer = null;
+var MK_DEBOUNCE_MS = 600;
 
 function mkStockSig(){
   return (S.stock || []).map(function(it){ return it.id + ":" + it.name; }).join("|")
@@ -3470,73 +3492,135 @@ function buildIngIndex(){
   }
 }
 function mkCompute(){
-  var stockN = (S.stock || []).map(function(it){ return { it: it, norm: normIngName(it.name) }; });
-  function findStockN(x){
+  var rawStock = S.stock || [];
+  if(!rawStock.length){
+    mkCache = { sig: mkStockSig(), only: [], one: [] };
+    return;
+  }
+  var idToUid = Object.create(null);
+  var uidCount = 0;
+  var stockN = new Array(rawStock.length);
+  for(var i = 0; i < rawStock.length; i++){
+    var it = rawStock[i];
+    var dl = daysLeftEff(it);
+    var urg = (dl === null ? 1 : (dl < 0 ? 6 : (dl <= 2 ? 5 : (dl <= 5 ? 3 : 1))));
+    var isSoon = (dl !== null && dl <= 2);
+    var idKey = String(it.id);
+    var uid = idToUid[idKey];
+    if(uid === undefined){ uid = uidCount++; idToUid[idKey] = uid; }
+    stockN[i] = { it: it, norm: normIngName(it.name), idx: i, uid: uid, urg: urg, soon: isSoon };
+  }
+  function findStockEntryN(x){
     if(!x) return null;
     for(var i = 0; i < stockN.length; i++){
-      if(namesMatchN(x, stockN[i].norm)) return stockN[i].it;
+      if(namesMatchN(x, stockN[i].norm)) return stockN[i];
     }
     return null;
   }
   var dishes = allDishes();
-  /* 候補の絞り込み：転置インデックスから「在庫と一致しうる材料」を持つ料理だけを候補にする。
-     候補キーの集め方は findStockN の一致規則（完全一致／PRICE_ALIAS／2文字以上の相互包含）と同一で、
-     候補に入らない料理は一致する材料が1つも無いため、従来の全件走査でも必ず matchedN=0 で落ちる。
-     自作料理はインデックス対象外なので常に候補に含める。
-     インデックスが無い場合（構築失敗時）は cand=null のまま全件走査にフォールバックする */
+  var catLen = CATALOG.length;
+  /* 候補の絞り込み＋一致キー集合（matchedKeys）／一致在庫マップの1回構築：
+     転置インデックスから「現在の在庫に一致しうる材料キー（完全一致／PRICE_ALIAS／2文字以上の相互包含）」の集合と、
+     各キーに対して従来の線形探索 findStockN と同一（先頭一致）の在庫エントリ対応を1回だけ作る。
+     カタログ料理の評価はこの対応を O(1) 参照し、自作料理（インデックス対象外）やインデックス構築失敗時は従来評価を使う */
   var cand = null;
+  var matchedKeys = null;
   if(!ING_INDEX){ try{ buildIngIndex(); }catch(e){ ING_INDEX = null; } }
   if(ING_INDEX){
-    cand = {};
+    cand = new Uint8Array(dishes.length);
+    matchedKeys = Object.create(null);
     var alias = (typeof PRICE_ALIAS !== "undefined" && PRICE_ALIAS) ? PRICE_ALIAS : null;
-    stockN.forEach(function(sn){
+    var aliasRev = null;
+    if(alias){
+      aliasRev = Object.create(null);
+      var aKeys = Object.keys(alias);
+      for(var ai = 0; ai < aKeys.length; ai++){
+        var ak = aKeys[ai], av = alias[ak];
+        if(!aliasRev[av]) aliasRev[av] = [ak];
+        else aliasRev[av].push(ak);
+      }
+    }
+    var markKey = function(k, sn){
+      if(matchedKeys[k]) return;
+      var arr = ING_INDEX.get(k);
+      if(!arr) return;
+      matchedKeys[k] = sn;
+      for(var m = 0; m < arr.length; m++) cand[arr[m]] = 1;
+    };
+    var seenNorm = Object.create(null);
+    var longStock = [];
+    for(var si = 0; si < stockN.length; si++){
+      var sn = stockN[si];
       var y = sn.norm;
-      if(!y) return;
-      var keys = {};
-      if(ING_INDEX.has(y)) keys[y] = true;
+      if(!y || seenNorm[y]) continue;
+      seenNorm[y] = true;
+      markKey(y, sn);
       if(alias){
-        if(alias[y] && ING_INDEX.has(alias[y])) keys[alias[y]] = true;
-        Object.keys(alias).forEach(function(k){ if(alias[k] === y && ING_INDEX.has(k)) keys[k] = true; });
+        if(Object.prototype.hasOwnProperty.call(alias, y) && alias[y]) markKey(alias[y], sn);
+        var rev = aliasRev[y];
+        if(rev){
+          for(var ri = 0; ri < rev.length; ri++) markKey(rev[ri], sn);
+        }
       }
-      if(y.length >= 2){
-        ING_INDEX.forEach(function(arr, k){
-          if(k.length >= 2 && (k.indexOf(y) >= 0 || y.indexOf(k) >= 0)) keys[k] = true;
-        });
-      }
-      Object.keys(keys).forEach(function(k){
-        ING_INDEX.get(k).forEach(function(di){ cand[di] = true; });
+      if(y.length >= 2) longStock.push(sn);
+    }
+    if(longStock.length){
+      var lsLen = longStock.length;
+      ING_INDEX.forEach(function(arr, k){
+        if(k.length < 2) return;
+        var cur = matchedKeys[k];
+        var limit = cur ? cur.idx : stockN.length;
+        for(var li = 0; li < lsLen; li++){
+          var lsn = longStock[li];
+          if(lsn.idx >= limit) break;
+          var ly = lsn.norm;
+          if(k.indexOf(ly) >= 0 || ly.indexOf(k) >= 0){
+            if(!cur){
+              for(var m = 0; m < arr.length; m++) cand[arr[m]] = 1;
+            }
+            matchedKeys[k] = lsn;
+            break;
+          }
+        }
       });
-    });
-    for(var ci = CATALOG.length; ci < dishes.length; ci++) cand[ci] = true;
+    }
+    for(var ci = catLen; ci < dishes.length; ci++) cand[ci] = 1;
   }
+  var seenMark = new Int32Array(uidCount);
   var only = [], one = [];
-  dishes.forEach(function(d, di){
-    if(cand && !cand[di]) return;
-    if(roleOf(d) === "snack") return;
+  for(var di = 0; di < dishes.length; di++){
+    if(cand && !cand[di]) continue;
+    var d = dishes[di];
+    if(roleOf(d) === "snack") continue;
     var rawIngs = d.ingredients || [];
     var ingN = ingNormsOf(d, di);
-    var nIng = 0, missing = [], matchedN = 0, urgency = 0, soon = false, seen = {};
+    var useMap = !!(matchedKeys && di < catLen);
+    var nIng = 0, missCount = 0, missName = "", matchedN = 0, urgency = 0, soon = false;
+    var mark = di + 1;
     for(var j = 0; j < rawIngs.length; j++){
       var ing = rawIngs[j];
       if(ing.category === "調味料・その他") continue;
       nIng++;
-      var it = findStockN(ingN[j]);
-      if(it){
+      var x = ingN[j];
+      var st = useMap ? (x ? matchedKeys[x] : null) : findStockEntryN(x);
+      if(st){
         matchedN++;
-        if(!seen[it.id]){
-          seen[it.id] = true;
-          var dl = daysLeftEff(it);
-          urgency += (dl === null ? 1 : (dl < 0 ? 6 : (dl <= 2 ? 5 : (dl <= 5 ? 3 : 1))));
-          if(dl !== null && dl <= 2) soon = true;
+        if(seenMark[st.uid] !== mark){
+          seenMark[st.uid] = mark;
+          urgency += st.urg;
+          if(st.soon) soon = true;
         }
-      } else missing.push(ing.name);
+      } else {
+        missCount++;
+        if(missCount === 1) missName = ing.name;
+        else break;
+      }
     }
-    if(!nIng) return;
-    if(!matchedN) return;
-    var rec = { d: d, missing: missing, soon: soon, score: urgency * 10 - missing.length * 4 + matchedN };
-    if(missing.length === 0) only.push(rec);
-    else if(missing.length === 1) one.push(rec);
-  });
+    if(missCount > 1 || !nIng || !matchedN) continue;
+    var rec = { d: d, missing: missCount === 0 ? [] : [missName], soon: soon, score: urgency * 10 - missCount * 4 + matchedN };
+    if(missCount === 0) only.push(rec);
+    else one.push(rec);
+  }
   var byScore = function(a, b){ return b.score - a.score || (a.d.minutes || 999) - (b.d.minutes || 999); };
   only.sort(byScore); one.sort(byScore);
   mkCache = { sig: mkStockSig(), only: only, one: one };
@@ -3589,10 +3673,18 @@ function renderMakeable(){
     if(!mkPending){
       mkPending = true;
       list.innerHTML = '<div class="mk-skel"></div><div class="mk-skel"></div><div class="mk-skel"></div>';
-      setTimeout(function(){ mkPending = false; mkCompute(); renderMakeable(); }, 40);
     }
+    if(mkTimer !== null){ clearTimeout(mkTimer); mkTimer = null; }
+    mkTimer = setTimeout(function(){
+      mkTimer = null;
+      mkPending = false;
+      if(mkCache.sig !== mkStockSig()) mkCompute();
+      renderMakeable();
+    }, MK_DEBOUNCE_MS);
     return;
   }
+  if(mkTimer !== null){ clearTimeout(mkTimer); mkTimer = null; }
+  mkPending = false;
   var src = mkMode === "only" ? mkCache.only : mkCache.one;
   var ec = $("mkEntryCount"); if(ec) mkEntryCountUp(mkCache.only.length);
   var rows = src.filter(mkPassFilters);
